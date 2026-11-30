@@ -141,11 +141,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     }
     viz: MetricKpi {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       value: VizFieldFull {
         ref: r(attention.campaign_average_attention_seconds)
         label: 'Campaign Average Attention'
@@ -167,11 +162,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     }
     viz: MetricKpi {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       value: VizFieldFull {
         ref: r(attention.attention_vs_network)
         label: 'Attention vs Network'
@@ -193,11 +183,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     }
     viz: MetricKpi {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       value: VizFieldFull {
         ref: r(attention.campaign_datapoints)
         label: 'Datapoints'
@@ -219,11 +204,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     }
     viz: MetricKpi {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       value: VizFieldFull {
         ref: r(attention.campaign_screens)
         label: 'Screens with attention'
@@ -242,11 +222,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Flight window and network benchmark'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention.selected_campaign_start_date)
@@ -308,11 +283,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Daily attention'
     viz: CombinationChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       x_axis: VizFieldFull {
         ref: r(attention_base.start_date_local)
         label: 'Date'
@@ -382,11 +352,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Datapoints by exposure'
     viz: CombinationChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       x_axis: VizFieldFull {
         ref: r(attention_base.exposure_category)
         label: 'Exposure'
@@ -420,11 +385,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'By format and ad length'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           label: 'Format'
@@ -516,11 +476,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Average attention by creative'
     viz: CombinationChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       x_axis: VizFieldFull {
         ref: r(attention_base.ad_id)
         label: 'Ad Id'
@@ -643,11 +598,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           }
         }
       ]
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       content: @md
         <style>
           .creative-cards {
@@ -784,11 +734,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Creative detail'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.ad_id)
@@ -866,11 +811,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Attention by age group vs network'
     viz: CombinationChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       x_axis: VizFieldFull {
         ref: r(attention_base.age_group)
         label: 'Age Group'
@@ -917,11 +857,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Attention by gender vs network'
     viz: CombinationChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       x_axis: VizFieldFull {
         ref: r(attention_base.gender)
         label: 'Gender'
@@ -968,11 +903,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Gender x age group'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -1043,11 +973,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'Average attention by city'
     viz: CombinationChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       x_axis: VizFieldFull {
         ref: r(attention_base.city)
         label: 'City'
@@ -1095,11 +1020,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'By city'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.city)
@@ -1152,11 +1072,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'By province'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(properties.address_province)
@@ -1209,11 +1124,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'By property type'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(properties.property_type_broad)
@@ -1273,11 +1183,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     label: 'By screen location'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(screens.screen_location)

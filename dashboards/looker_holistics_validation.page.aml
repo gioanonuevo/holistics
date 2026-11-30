@@ -57,7 +57,7 @@ Dashboard looker_holistics_validation {
     content: @md
 ## How this dataset works
 
-1. **One control, one param, one path (since 2026-11-27).** The control writes `attention_base.report_filter` with any mix of campaign ids (Direct) and ad ids (Programmatic). Inside `attention_base` the param selects the matching rows of `stg_campaigns`, takes their min/max flight dates, expands them to one row per date and **inner-joins them on `DATE(start_at_utc)`** directly on the partitioned table (this join is what prunes partitions). Rows outside the window never leave the model (`is_in_flight_range` is true for every surviving row).
+1. **One control, one param, one path (since 2026-11-27).** The control writes `attention_base.report_filter` with any mix of campaign ids (Direct) and ad ids (Programmatic). Inside `attention_base` the param selects the matching rows of `stg_campaigns`, takes their min/max flight dates, expands them to one row per date and **inner-joins them on `DATE(start_at_utc)`** directly on the partitioned table (this join is what prunes partitions). Rows outside the window never leave the model, so no block needs a date or `is_in_flight_range` filter (the dimension is true on every row and is kept only as documentation).
 2. **Two row flags, no joins on ad id.** The same SQL sets `is_selected` (the row's own `campaign_id` or `ad_id` is one of the selected values) and `is_in_scope` (the row's city and grouped ad length are one of the cells the selected ads were mapped to in `creative_city_mapping`, from any campaign; a DISTINCT cell list, left-joined 1:1). The former chain `filter_model -> stg_campaigns -> bridge -> network_scope` and the inactive relationship on `ad_id` are gone, and with them the fan-out that multiplied Programmatic datapoints by the number of `stg_campaigns` rows per ad. Blocks carry no condition; with the control empty every row is selected.
 3. **Campaign vs network.** `campaign_average_attention_seconds` / `campaign_datapoints` are `where(is_selected)`; `average_attention_seconds` / `attention_events` are `where(is_in_scope)`.
 4. **Comparisons.** `attention_vs_campaign` = row attention vs the whole selection (`of_all(attention_base)`); `attention_vs_network` = row attention vs the single-number network average (Looker `attention_network_average`). The gender / age / gender x age variants pin the network average to that demographic with `keep_grains()` and are only meaningful in tables grouped by it.
@@ -79,11 +79,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'Campaign level'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention.campaign_datapoints)
@@ -169,11 +164,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'By gender (network benchmark per gender)'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -242,11 +232,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'By gender x age group (network benchmark per bucket and per age group)'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -328,11 +313,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'By ad (creative)'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.ad_id)
@@ -399,11 +379,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'Selection level (six ads)'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention.campaign_datapoints)
@@ -489,11 +464,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'By ad'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.ad_id)
@@ -555,11 +525,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'By gender'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -621,11 +586,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
     label: 'By gender x age group'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)

@@ -571,11 +571,6 @@ Dashboard core_dashboard {
     }
     viz: MarkdownViz {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       values: [
         VizFieldFull {
           ref: r(attention.campaign_average_attention_seconds)
@@ -633,11 +628,6 @@ Dashboard core_dashboard {
     }
     viz: MarkdownViz {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       values: [
         VizFieldFull {
           ref: r(attention.active_attention_rate)
@@ -695,11 +685,6 @@ Dashboard core_dashboard {
     }
     viz: MarkdownViz {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       values: [
         VizFieldFull {
           ref: r(attention.attention_vs_digital_dooh)
@@ -757,11 +742,6 @@ Dashboard core_dashboard {
     }
     viz: MarkdownViz {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       values: [
         VizFieldFull {
           ref: r(attention.attention_vs_traditional_ooh)
@@ -819,11 +799,6 @@ Dashboard core_dashboard {
     }
     viz: MarkdownViz {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       values: [
         VizFieldFull {
           ref: r(attention.attention_vs_network_label)
@@ -901,11 +876,6 @@ Dashboard core_dashboard {
     label: 'Attention Over Time'
     viz: CombinationChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       x_axis: VizFieldFull {
         ref: r(attention_base.start_date_local)
         label: 'Start At Local Date'
@@ -965,11 +935,6 @@ Dashboard core_dashboard {
     label: 'Overall Demographic Attention'
     viz: MarkdownViz {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       rows: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -1033,11 +998,6 @@ Dashboard core_dashboard {
     label: 'Ad Attention by Demographic'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -1092,11 +1052,6 @@ Dashboard core_dashboard {
     viz: PieChart {
       dataset: attention
       filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
-      filter {
         field: r(attention_base.gender_pie)
         operator: 'is_not'
         value: 'Not Confident'
@@ -1142,11 +1097,6 @@ Dashboard core_dashboard {
     label: 'Audience Age Breakdown'
     viz: PieChart {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       filter {
         field: r(attention_base.gender_pie)
         operator: 'is_not'
@@ -1195,11 +1145,6 @@ Dashboard core_dashboard {
     label: 'Ad Creative Performance'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(ad_facts.campaign_id)

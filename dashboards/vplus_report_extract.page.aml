@@ -43,11 +43,6 @@ Validation baseline, campaign 10605: 32,156 datapoints, campaign average 5.19965
     label: 'Governed totals (reconciliation row)'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention.campaign_datapoints)
@@ -122,11 +117,6 @@ Validation baseline, campaign 10605: 32,156 datapoints, campaign average 5.19965
     label: 'Report extract (day x ad x property x screen location x demographic, with benchmarks)'
     viz: DataTable {
       dataset: attention
-      filter {
-        field: r(attention_base.is_in_flight_range)
-        operator: 'is'
-        value: true
-      }
       fields: [
         VizFieldFull {
           ref: r(attention_base.start_date_local)

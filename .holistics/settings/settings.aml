@@ -1,2 +1,6 @@
 ProjectSettings project_settings {
+  viz {
+    default_color_palette: vi
+    inherit_semantic_description: true
+  }
 }

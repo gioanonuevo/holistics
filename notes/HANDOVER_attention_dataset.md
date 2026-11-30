@@ -429,8 +429,11 @@ event was counted N x M times (up to 20x). Direct campaigns have one row per ad 
 - Dashboards `campaign_attention_report` (19 blocks), `core_dashboard` (11), `vplus_report_extract` (2),
   `looker_holistics_validation` (8): every `conditions: [...]` block removed; the param-sourced control is the only
   wiring. Comments and the validation intro rewritten.
+- Dashboards, second pass (2026-11-30): the `filter { is_in_flight_range is true }` blocks (40 in total) were removed
+  as well; the window is an inner join inside the model, so the flag is true on every row and the filter did nothing.
+  A block needs only the param-sourced control.
 - Deck pipeline (`Desktop/vplus-deck`, mirrored into the older `vplus_deck/` copy): `Selection.attention_filters()`
-  no longer sends `filter_model.report_filter`. After the publish: `py -m vplus_deck extract --force` for every
+  sends only the param (`filter_model.report_filter` and `is_in_flight_range` filters dropped). After the publish: `py -m vplus_deck extract --force` for every
   selection and `py -m unittest discover -s tests` (35 tests pass on the cached Direct extracts, which cannot change).
 
 **Checked on the dev dataset (old vs new, same queries, `is_in_flight_range is true`, params set):**
