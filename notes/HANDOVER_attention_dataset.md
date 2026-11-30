@@ -410,7 +410,7 @@ one Flight ID control (`f_flight`) drives the `vplus_delivery` blocks by dimensi
 `filter_model` filter joined on ad id; a Programmatic ad has N `stg_campaigns` rows and M `filter_model` rows, so every
 event was counted N x M times (up to 20x). Direct campaigns have one row per ad per campaign and were never affected.
 
-**What changed (dev project, validated and synced; production publish pending at the time of writing).**
+**What changed (dev project, validated and synced; published to production by the user on 2026-11-30; `extract --force` of 10605 and the Gathering reproduced the 2026-11-25 extracts cell for cell, 35 tests pass).**
 - `models/attention_base.model.aml`: the param `report_filter` (any mix of campaign ids and ad ids) is resolved in
   the SQL into two booleans on the row:
   - `is_selected` = `COALESCE(<param> IN campaign_id OR <param> IN ad_id, FALSE)` (no join);
