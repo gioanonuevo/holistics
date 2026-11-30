@@ -15,12 +15,11 @@ Dashboard campaign_attention_report {
 
   // ---------------------------------------------------------------------------
   // Control. One multi-value control sourced from the attention_base.report_filter
-  // PARAM (a param-sourced control is the only way a value reaches the flight-window
-  // clip in the model SQL). One campaign id (Direct) or several ad ids (Programmatic).
-  // Every block carries the condition
-  //   filter_model.report_filter in attention_base.report_filter
-  // so the same values flow through the network scope chain. The same block is placed
-  // on every tab, so the selection can be changed anywhere.
+  // PARAM (a param-sourced control is the only way a value reaches the model SQL). Any mix of
+  // campaign ids (Direct) and ad ids (Programmatic). The param alone does everything inside
+  // attention_base: flight-window clip, is_selected (campaign side) and is_in_scope (network
+  // side), so the blocks carry no condition. The same block is placed on every tab, so the
+  // selection can be changed anywhere.
   // ---------------------------------------------------------------------------
   block f_report: FilterBlock {
     label: 'Campaign ID (Direct) or Ad IDs (Programmatic)'
@@ -147,9 +146,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       value: VizFieldFull {
         ref: r(attention.campaign_average_attention_seconds)
         label: 'Campaign Average Attention'
@@ -176,9 +172,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       value: VizFieldFull {
         ref: r(attention.attention_vs_network)
         label: 'Attention vs Network'
@@ -205,9 +198,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       value: VizFieldFull {
         ref: r(attention.campaign_datapoints)
         label: 'Datapoints'
@@ -234,9 +224,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       value: VizFieldFull {
         ref: r(attention.campaign_screens)
         label: 'Screens with attention'
@@ -260,9 +247,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention.selected_campaign_start_date)
@@ -329,9 +313,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       x_axis: VizFieldFull {
         ref: r(attention_base.start_date_local)
         label: 'Date'
@@ -406,9 +387,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       x_axis: VizFieldFull {
         ref: r(attention_base.exposure_category)
         label: 'Exposure'
@@ -447,9 +425,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           label: 'Format'
@@ -546,9 +521,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       x_axis: VizFieldFull {
         ref: r(attention_base.ad_id)
         label: 'Ad Id'
@@ -676,9 +648,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       content: @md
         <style>
           .creative-cards {
@@ -820,9 +789,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.ad_id)
@@ -905,9 +871,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       x_axis: VizFieldFull {
         ref: r(attention_base.age_group)
         label: 'Age Group'
@@ -959,9 +922,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       x_axis: VizFieldFull {
         ref: r(attention_base.gender)
         label: 'Gender'
@@ -1013,9 +973,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -1091,9 +1048,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       x_axis: VizFieldFull {
         ref: r(attention_base.city)
         label: 'City'
@@ -1146,9 +1100,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.city)
@@ -1206,9 +1157,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(properties.address_province)
@@ -1266,9 +1214,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(properties.property_type_broad)
@@ -1333,9 +1278,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(screens.screen_location)

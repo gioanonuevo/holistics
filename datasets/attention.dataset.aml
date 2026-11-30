@@ -1,17 +1,12 @@
 @tag('Status/Draft')
 Dataset attention {
   label: 'Attention'
-  description: 'Attention facts on the attention_base query model. One selection value (campaign id for Direct, ad id for Programmatic) drives everything: bind the dashboard control to the attention_base.report_filter param, which clips attention_base to the matching flight window via an inner join on DATE(start_at_utc) inside the model (is_in_flight_range, selected_campaign_start_date, selected_campaign_end_date); add the viz condition filter_model.report_filter == (attention_base.report_filter | first()) so the same value flows through the network scope chain (data_pipeline_stg_campaigns -> campaign_network_scope_bridge_v2 -> network_scope_v2, city + grouped ad length). filter_model.report_option (id|flight_start|flight_end) is kept as an option for a literal {{ param }} clip if constant-bound partition pruning is ever needed.'
+  description: 'Attention facts on the attention_base query model, single path (2026-11-27). One control, bound to the attention_base.report_filter param, takes any mix of campaign ids (Direct) and ad ids (Programmatic). Inside the model the param clips attention_base to the flight window of the selection (inner join on DATE(start_at_utc), partition-pruned) and sets two row flags: is_selected (the row belongs to the selection) and is_in_scope (the row is in the network benchmark scope: same cities and grouped ad lengths as the selected ads, any campaign). Campaign metrics are where(is_selected), network metrics are where(is_in_scope). No viz condition, no relationship on ad id, nothing that can fan out.'
   data_source_name: 'vc_data_warehouse'
   owner: 'ganonuevo@verticalcity.com'
 
   models: [
-    filter_model,
     attention_base,
-    network_scope_v2,
-    campaign_network_scope_bridge_v2,
-    data_pipeline_stg_campaigns
-    ,
     creative_img,
     creative_groups_lu,
     ad_facts,
@@ -20,16 +15,8 @@ Dataset attention {
   ]
 
   relationships: [
-    relationship(attention_base.network_scope_key > network_scope_v2.network_scope_key, true, direction: 'one_way'),
-    relationship(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id, false, direction: 'two_way'),
-    relationship(campaign_network_scope_bridge_v2.network_scope_key > network_scope_v2.network_scope_key, true, direction: 'two_way'),
-    relationship(campaign_network_scope_bridge_v2.ad_id > data_pipeline_stg_campaigns.ad_id, true, direction: 'two_way'),
-    relationship(data_pipeline_stg_campaigns.ad_id > filter_model.ad_id, true, direction: 'two_way')
-    ,
-    relationship(attention_base.device_id > screens.mac_address, true)
-    ,
-    relationship(screens.property_id > properties.id, true)
-    ,
+    relationship(attention_base.device_id > screens.mac_address, true),
+    relationship(screens.property_id > properties.id, true),
     relationship(attention_base.ad_id > creative_img.ads_id, true),
     // client-dashboard creative grouping (deck pipeline toggle)
     relationship(attention_base.ad_id > creative_groups_lu.creative_id, true),
@@ -48,11 +35,9 @@ Dataset attention {
     definition: @aql
       count(attention_base.uuid)
       | where(
-          attention_base.ad_id is not null,
-          attention_base.attention_seconds is not null,
+          attention_base.is_selected is true,
           attention_base.exposure_category == 'Message Exposure'
         )
-      | with_relationships(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id)
     ;;
     format: '#,###'
   }
@@ -122,10 +107,9 @@ Dataset attention {
     label: 'Selected Campaign Start Date'
     type: 'date'
     hidden: false
-    description: 'Earliest flight date of the report_filter selection (campaign id or ad id). Read through the campaign path so it is available even when the network scope is empty.'
+    description: 'Earliest flight date of the report_filter selection (campaign ids or ad ids). A constant on every clipped row, so it is available even when the network scope is empty.'
     definition: @aql
       max(attention_base.selected_flight_start_date)
-      | with_relationships(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id)
       | keep_grains(keep_filters: true)
     ;;
     format: 'LLL dd yyyy'
@@ -135,10 +119,9 @@ Dataset attention {
     label: 'Selected Campaign End Date'
     type: 'date'
     hidden: false
-    description: 'Latest flight date of the report_filter selection (campaign id or ad id). Read through the campaign path so it is available even when the network scope is empty.'
+    description: 'Latest flight date of the report_filter selection (campaign ids or ad ids). A constant on every clipped row, so it is available even when the network scope is empty.'
     definition: @aql
       max(attention_base.selected_flight_end_date)
-      | with_relationships(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id)
       | keep_grains(keep_filters: true)
     ;;
     format: 'LLL dd yyyy'
@@ -147,7 +130,7 @@ Dataset attention {
   metric base_average_attention_seconds {
     label: 'Base Average Attention Seconds'
     type: 'number'
-    description: 'Reusable average over eligible attention events before campaign or network context is applied.'
+    description: 'Average over every clipped row of attention_base regardless of selection or scope (all events in the flight window). Diagnostic only; not used by the campaign or network metrics.'
     definition: @aql
       avg(attention_base.attention_seconds)
       | where(
@@ -161,10 +144,10 @@ Dataset attention {
   metric attention_seconds_average {
     label: 'Average Attention Seconds'
     type: 'number'
-    description: 'Average attention of the selected campaign/ad events at the current table grouping (per ad, city, gender, ...). This is the "attention" side of every vs Campaign / vs Network comparison. At campaign level it equals Campaign Average Attention Seconds.'
+    description: 'Average attention of the selected campaign/ad events (is_selected) at the current table grouping (per ad, city, gender, ...). This is the "attention" side of every vs Campaign / vs Network comparison. At campaign level it equals Campaign Average Attention Seconds.'
     definition: @aql
-      base_average_attention_seconds
-      | with_relationships(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id)
+      avg(attention_base.attention_seconds)
+      | where(attention_base.is_selected is true)
     ;;
     format: 'none'
   }
@@ -183,10 +166,10 @@ Dataset attention {
   metric average_attention_seconds {
     label: 'Network Average Attention Seconds'
     type: 'number'
-    description: 'The same average over every eligible event in the selected campaign scope. Campaign identity is excluded from the metric grain while its filter is retained to derive that scope.'
+    description: 'Average attention over every event in the network scope of the selection (is_in_scope: same cities and grouped ad lengths as the selected ads, any campaign, same flight window), at the current table grouping.'
     definition: @aql
-      base_average_attention_seconds
-      | of_all(filter_model.report_filter, keep_filters: true)
+      avg(attention_base.attention_seconds)
+      | where(attention_base.is_in_scope is true)
     ;;
     format: 'none'
   }
@@ -194,33 +177,25 @@ Dataset attention {
   metric attention_events {
     label: 'Network Attention Events'
     type: 'number'
-    description: 'Count of network attention records at the same filter scope as Network Average Attention Seconds.'
+    description: 'Count of network attention records in the same scope as Network Average Attention Seconds (is_in_scope).'
     definition: @aql
       count(attention_base.uuid)
-      | where(
-          attention_base.ad_id is not null,
-          attention_base.attention_seconds is not null
-        )
-      | of_all(filter_model.report_filter, keep_filters: true)
+      | where(attention_base.is_in_scope is true)
     ;;
     format: 'none'
   }
 
   // ---------------------------------------------------------------------------
-  // Campaign-side metrics (the selected campaign or ad only, never the network)
+  // Campaign-side metrics: where(is_selected), the selection's own events only
   // ---------------------------------------------------------------------------
 
   metric campaign_datapoints {
     label: 'Datapoints'
     type: 'number'
-    description: 'Number of attention observation rows that belong to the selected campaign or ad inside its flight window (plain row count, like Looker attention_seconds_count; v3 rows are counted as they are). Equivalent of Total Observations in the client dashboard.'
+    description: 'Number of attention observation rows that belong to the selection (is_selected) inside its flight window (plain row count, like Looker attention_seconds_count; v3 rows are counted as they are). Equivalent of Total Observations in the client dashboard.'
     definition: @aql
       count(attention_base.uuid)
-      | where(
-          attention_base.ad_id is not null,
-          attention_base.attention_seconds is not null
-        )
-      | with_relationships(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id)
+      | where(attention_base.is_selected is true)
     ;;
     format: '#,###'
   }
@@ -228,14 +203,10 @@ Dataset attention {
   metric campaign_screens {
     label: 'Screens (with attention)'
     type: 'number'
-    description: 'Distinct devices (screens) that recorded attention events for the selected campaign or ad inside its flight window.'
+    description: 'Distinct devices (screens) that recorded attention events for the selection (is_selected) inside its flight window.'
     definition: @aql
       count_distinct(attention_base.device_id)
-      | where(
-          attention_base.ad_id is not null,
-          attention_base.attention_seconds is not null
-        )
-      | with_relationships(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id)
+      | where(attention_base.is_selected is true)
     ;;
     format: '#,###'
   }
@@ -243,14 +214,10 @@ Dataset attention {
   metric campaign_attention_seconds_sum {
     label: 'Campaign Attention Seconds (Sum)'
     type: 'number'
-    description: 'Sum of attention seconds over the selected campaign or ad events inside the flight window (campaign path). Together with Datapoints it lets an extract roll up exact weighted averages at any grain: sum / datapoints = Campaign Average Attention Seconds. Used by the V+ report extract.'
+    description: 'Sum of attention seconds over the selected events (is_selected) inside the flight window. Together with Datapoints it lets an extract roll up exact weighted averages at any grain: sum / datapoints = Campaign Average Attention Seconds. Used by the V+ report extract.'
     definition: @aql
       sum(attention_base.attention_seconds)
-      | where(
-          attention_base.ad_id is not null,
-          attention_base.attention_seconds is not null
-        )
-      | with_relationships(attention_base.ad_id > data_pipeline_stg_campaigns.ad_id)
+      | where(attention_base.is_selected is true)
     ;;
     format: '#,###.00'
   }

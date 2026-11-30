@@ -1,0 +1,72 @@
+Skill read_attention_data {
+  label: 'Read attention data'
+  description: "Use whenever a question touches the Attention dataset: attention seconds, average attention, active attention, datapoints, campaign vs network benchmarks, attention by creative, city, gender or age group, or a campaign id / ad id report. Typical phrasings: 'how did campaign 10605 perform', 'attention by gender for this campaign', 'is this ad above the network average', 'which creative held attention longest'. Gives the selection rules and benchmark choices that the field descriptions alone do not make obvious."
+  invocation: 'auto'
+  content: @md
+    ## What a row is
+    One row of attention_base is one person looking at one ad play, with attention_seconds, estimated gender and
+    age group. Rows without an ad id, without attention seconds, or with age group '18 below' / 'no info' are
+    already excluded.
+
+    ## Selecting a campaign
+    The selection is one text value: a campaign id for Direct buys (10605), an ad id for Programmatic buys.
+    Set it in two places, because each does a different job:
+
+    - `params { attention_base.report_filter in ['10605'] }` clips the data to the selection's flight window.
+    - `filters { filter_model.report_filter in attention_base.report_filter }` derives the network scope
+      (same cities and grouped ad lengths) and identifies the campaign's own rows.
+
+    With only the param, campaign metrics cover every campaign in the window. With only the filter, the window
+    is every flight date ever. Do not select a campaign by filtering attention_base.campaign_id: it skips the
+    date clip and removes the network rows, so every benchmark is wrong.
+
+    Several values pool into one window, one campaign average and one network. If the user gives no campaign
+    or ad, ask which one before querying; unscoped numbers are rarely what they mean.
+
+    ## Query shape
+    ```
+    explore {
+      dimensions { gender: attention_base.gender, }
+      measures {
+        datapoints: campaign_datapoints,
+        attention: attention_seconds_average,
+        vs_network: attention_vs_network_by_gender,
+        network_events: attention_events,
+      }
+      params { attention_base.report_filter in ['10605'], }
+      filters { filter_model.report_filter in attention_base.report_filter, }
+    }
+    ```
+    Label every dimension and measure, reference dataset metrics by bare name, and quote ids as text.
+
+    ## Which metric
+    - Row attention: attention_seconds_average. Whole-selection attention: campaign_average_attention_seconds
+      (repeats on every row of a breakdown).
+    - Volume: campaign_datapoints. Active Attention (2.5 s or longer): active_attention_rate.
+    - average_attention_seconds is the NETWORK average at the table grouping, despite its name. For one
+      benchmark number use network_average_overall.
+
+    | Table grouped by | Benchmark | Comparison |
+    |---|---|---|
+    | nothing, ad, city, date | network_average_overall | attention_vs_network |
+    | gender | network_average_by_gender | attention_vs_network_by_gender |
+    | age group | network_average_by_age_group | attention_vs_network_by_age_group |
+    | gender and age group | network_average_by_gender_age | attention_vs_network_by_gender_age |
+
+    A demographic benchmark in a table not grouped by that demographic returns a plausible but wrong number.
+    attention_vs_campaign compares a row with the whole selection and is 0% at campaign level.
+
+    ## Before reporting
+    - Include attention_events when quoting a network comparison. Zero means the selection's ads are missing
+      from the upstream city mapping, so the benchmark is empty; say so instead of reporting a comparison.
+    - Comparisons are ratios formatted as percent: -0.006 is -0.6%.
+    - Treat rows with few datapoints (under about 20) as too thin to rank.
+    - The date window is the earliest start to latest end of the selection, on UTC dates. Report it with
+      selected_campaign_start_date and selected_campaign_end_date. Use start_date_local for daily trends.
+    - campaign_screens counts screens that recorded attention, not screens in the buy. Booked and served
+      impressions, cost and flights are in the vplus_delivery dataset.
+    - Province, FSA and property type come from properties through screens; city is on attention_base.
+
+    The full guide is datasets/attention_dataset.md in the project.
+  ;;
+}

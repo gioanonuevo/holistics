@@ -51,6 +51,10 @@ This note is the continuation point for future chats. Read it before touching
 | `network_scope_v2` (query) | Unique (city, grouped ad length) keys; `network_scope_key = city\|\|ad_length_grouped`. |
 
 ### Relationships (one path only: Holistics propagates a filter through a single path)
+**Superseded 2026-11-27: see section 13. The selection and the network scope are now two row flags inside
+`attention_base` (`is_selected`, `is_in_scope`); none of the relationships below exist any more and the models
+`filter_model`, `campaign_network_scope_bridge_v2`, `network_scope_v2`, `data_pipeline_stg_campaigns` are out of the
+dataset (files kept only for `datasets/attention_20261124_bck.dataset.aml`).** The text below describes the old design.
 ```
 attention_base.network_scope_key > network_scope_v2.network_scope_key   (active, one_way)
 attention_base.ad_id             > data_pipeline_stg_campaigns.ad_id     (INACTIVE, two_way)  <- campaign path, activated per metric
@@ -397,3 +401,57 @@ from `attention_base.report_filter` mapped to `vplus_flight_facts.campaign_id`, 
 `vplus_flight_facts.campaign_id` mapped to the param). `dashboards/core_dashboard.page.aml` uses the second form:
 one Flight ID control (`f_flight`) drives the `vplus_delivery` blocks by dimension and the `attention` blocks by param.
 `execute_viz_block` still ignores dashboard controls, so this can only be checked in the UI.
+
+## 13. Single path: `is_selected` / `is_in_scope` (2026-11-27)
+
+**Why.** Seven Programmatic ad ids (`11ceda44...`, `f851e31d...`, `112d2d73...`, `387facfb...`, `54a9ca56...`,
+`7fb2b5c5...`, `286b3019...`) read 69,961 datapoints in Holistics against ~7,500 in Looker. Cause: the campaign path
+`attention_base.ad_id > data_pipeline_stg_campaigns.ad_id` (activated per metric with `with_relationships`) and the
+`filter_model` filter joined on ad id; a Programmatic ad has N `stg_campaigns` rows and M `filter_model` rows, so every
+event was counted N x M times (up to 20x). Direct campaigns have one row per ad per campaign and were never affected.
+
+**What changed (dev project, validated and synced; production publish pending at the time of writing).**
+- `models/attention_base.model.aml`: the param `report_filter` (any mix of campaign ids and ad ids) is resolved in
+  the SQL into two booleans on the row:
+  - `is_selected` = `COALESCE(<param> IN campaign_id OR <param> IN ad_id, FALSE)` (no join);
+  - `is_in_scope` = the row's (city, grouped ad length) is in `scope_cells`, a DISTINCT list built from
+    `stg_campaigns` x `creative_city_mapping` (null-safe on campaign_id) for `selected_ads` (all ads of a selected
+    campaign id plus any ad id selected directly), LEFT JOINed 1:1. Same scope as the old chain.
+  - The flight-window `INNER JOIN ... ON DATE(start_at_utc) = flight_dates.dates` is unchanged (it is what prunes).
+  - New dimensions `is_selected`, `is_in_scope`; `network_scope_key` kept (hidden, legacy) for the bck dataset.
+- `datasets/attention.dataset.aml`: models = attention_base, creative_img, creative_groups_lu, ad_facts, properties,
+  screens; relationships only the leaf joins. Campaign metrics (`campaign_datapoints`, `campaign_screens`,
+  `campaign_attention_seconds_sum`, `active_attention_datapoints`, `attention_seconds_average`) are
+  `where(attention_base.is_selected is true)`; network metrics (`average_attention_seconds`, `attention_events`) are
+  `where(attention_base.is_in_scope is true)`; `campaign_average_attention_seconds` / `network_average_overall` still
+  `of_all(attention_base, keep_filters: true)`; the demographic pins still `keep_grains(...)`;
+  `selected_campaign_start/end_date` lost their `with_relationships`. No `filter_model` anywhere.
+- Dashboards `campaign_attention_report` (19 blocks), `core_dashboard` (11), `vplus_report_extract` (2),
+  `looker_holistics_validation` (8): every `conditions: [...]` block removed; the param-sourced control is the only
+  wiring. Comments and the validation intro rewritten.
+- Deck pipeline (`Desktop/vplus-deck`, mirrored into the older `vplus_deck/` copy): `Selection.attention_filters()`
+  no longer sends `filter_model.report_filter`. After the publish: `py -m vplus_deck extract --force` for every
+  selection and `py -m unittest discover -s tests` (35 tests pass on the cached Direct extracts, which cannot change).
+
+**Checked on the dev dataset (old vs new, same queries, `is_in_flight_range is true`, params set):**
+| selection | datapoints | network events | campaign avg | network avg | screens | window |
+|---|---|---|---|---|---|---|
+| 10605 | 32,156 -> 32,156 | 85,040 -> 85,040 | 5.19966 -> 5.19966 | 5.23318 -> 5.23318 | 21 -> 21 | Aug 12 - Oct 1 |
+| 10617+18+19 | 56,638 -> 56,638 | 685,143 -> 685,143 | 5.56043 -> 5.56043 | 5.25877 -> 5.25877 | 142 -> 142 | Sep 1 - Oct 26 |
+| seven Programmatic ads | 69,961 -> 7,731 | 335,604 -> 335,604 | 5.26249 -> 5.23482 | 4.90087 -> 4.90087 | 68 -> 68 | Oct 20 - Nov 26 |
+By gender, gender x age (campaign avg and all three network pins), by ad (15 ads of 10605, 7 ads) and by city
+(4 Gathering cities) every number is identical for the Direct selections and matches the cached extracts' row sets.
+Per ad after the fix: 112d2d73 941, 11ceda44 810, 286b3019 1,467 (unchanged, it had one stg row), 387facfb 840,
+54a9ca56 1,397, 7fb2b5c5 1,362, f851e31d 914 (plain row counts, v3 duplicate uuids included, as Looker counts).
+
+**Backup of the pre-change AML:** `~/holistics_backups/attention_pre_single_path_2026-11-27.tar.gz` (also copied to
+the Windows folder `notes/backups/`) and git branch `backup/pre-single-path-2026-11-27` at 77823ab. To roll back:
+restore `models/attention_base.model.aml`, `datasets/attention.dataset.aml` and the four dashboards from the tarball
+with in-place writes (`cat`), validate, and put `filter_model.report_filter` back in the pipeline's `Selection`.
+
+**Pruning test for this version:** `notes/pruning_test_single_path_2026-11-27.sql` in the Windows folder (the model
+SQL rendered for 10605, to execute in BigQuery and read bytes processed; dry-run estimates do not show join pruning).
+
+**Loose ends:** the model files `filter_model`, `campaign_network_scope_bridge_v2`, `network_scope_v2`,
+`data_pipeline_stg_campaigns` and the dataset `attention_20261124_bck` can be deleted once the new version is
+published and accepted; `attention_dataset.md` (user's doc) still describes the old chain.

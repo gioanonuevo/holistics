@@ -57,9 +57,9 @@ Dashboard looker_holistics_validation {
     content: @md
 ## How this dataset works
 
-1. **One control, one param.** The control writes `attention_base.report_filter` (a campaign id for Direct, an ad id for Programmatic). Inside `attention_base` the param selects the matching rows of `stg_campaigns`, takes their min/max flight dates, expands them to one row per date and **inner-joins them on `DATE(start_at_utc)`** directly on the partitioned table. Rows outside the window never leave the model (`is_in_flight_range` is true for every surviving row).
-2. **Network scope.** Every block carries the AQL condition `coalesce(param | first(), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter` (several ids allowed). It filters `filter_model`, and the filter flows `filter_model -> stg_campaigns -> campaign_network_scope_bridge_v2 -> network_scope_v2 -> attention_base`: all events in the same cities and grouped ad lengths as the selection, from any campaign. With the control empty the sentinel keeps every row.
-3. **Campaign vs network.** `average_attention_seconds` / `attention_events` are the network (campaign identity excluded from the grain, filter kept). `campaign_average_attention_seconds` / `campaign_datapoints` activate the inactive relationship `attention_base.ad_id > stg_campaigns.ad_id` with `with_relationships()` so only the selection's own events count.
+1. **One control, one param, one path (since 2026-11-27).** The control writes `attention_base.report_filter` with any mix of campaign ids (Direct) and ad ids (Programmatic). Inside `attention_base` the param selects the matching rows of `stg_campaigns`, takes their min/max flight dates, expands them to one row per date and **inner-joins them on `DATE(start_at_utc)`** directly on the partitioned table (this join is what prunes partitions). Rows outside the window never leave the model (`is_in_flight_range` is true for every surviving row).
+2. **Two row flags, no joins on ad id.** The same SQL sets `is_selected` (the row's own `campaign_id` or `ad_id` is one of the selected values) and `is_in_scope` (the row's city and grouped ad length are one of the cells the selected ads were mapped to in `creative_city_mapping`, from any campaign; a DISTINCT cell list, left-joined 1:1). The former chain `filter_model -> stg_campaigns -> bridge -> network_scope` and the inactive relationship on `ad_id` are gone, and with them the fan-out that multiplied Programmatic datapoints by the number of `stg_campaigns` rows per ad. Blocks carry no condition; with the control empty every row is selected.
+3. **Campaign vs network.** `campaign_average_attention_seconds` / `campaign_datapoints` are `where(is_selected)`; `average_attention_seconds` / `attention_events` are `where(is_in_scope)`.
 4. **Comparisons.** `attention_vs_campaign` = row attention vs the whole selection (`of_all(attention_base)`); `attention_vs_network` = row attention vs the single-number network average (Looker `attention_network_average`). The gender / age / gender x age variants pin the network average to that demographic with `keep_grains()` and are only meaningful in tables grouped by it.
     ;;
   }
@@ -68,7 +68,7 @@ Dashboard looker_holistics_validation {
     content: @md
 ## Programmatic test
 
-Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_mapping` these rows have a **null campaign_id**, so the v2 bridge join had to be made null-safe for them to get a network scope at all. The flight window is the min/max envelope across all six ads. The block condition is the same as tab 1, so clearing the control shows all data.
+Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_mapping` these rows have a **null campaign_id**, so the scope-cell join in the model is null-safe. The flight window is the min/max envelope across all six ads. An ad that appears in several `stg_campaigns` rows is still counted once per event (`is_selected` is a flag on the row, not a join), which is where the old version over-counted. Clearing the control shows all data.
     ;;
   }
 
@@ -84,9 +84,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention.campaign_datapoints)
@@ -177,9 +174,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -253,9 +247,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -342,9 +333,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.ad_id)
@@ -416,9 +404,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention.campaign_datapoints)
@@ -509,9 +494,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.ad_id)
@@ -578,9 +560,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -647,9 +626,6 @@ Six Programmatic ad ids selected at once. In `stg_campaigns` and `creative_city_
         operator: 'is'
         value: true
       }
-      conditions: [
-        "coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter"
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)

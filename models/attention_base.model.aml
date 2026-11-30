@@ -4,15 +4,17 @@ Model attention_base {
   description: ''
   data_source_name: 'vc_data_warehouse'
 
-  // Same semantics as filter_model.report_filter: a campaign id (Direct) or an ad id (Programmatic).
-  // Bind the dashboard campaign control to this param; the viz condition
-  //   filter_model.report_filter == (attention_base.report_filter | first())
-  // carries the same value into the network scope chain. The flight window of the matching
-  // campaign rows is expanded to one row per date and inner-joined on DATE(start_at_utc) directly
-  // on the partitioned base table (Looker-style). NOTE: BigQuery only prunes partitions for this
-  // join shape on tables above an undocumented size (attention_seconds_v2 yes, the smaller v3 no).
+  // SINGLE PATH (2026-11-27). The param is the only input: campaign ids (Direct, raw_campaigns.id)
+  // and/or ad ids (Programmatic), any mix. It is resolved inside this SQL into
+  //   is_selected  - the row's own campaign_id or ad_id is one of the selected values (campaign side)
+  //   is_in_scope  - the row's (city, grouped ad length) is one of the cells the selected ads were
+  //                  mapped to in creative_city_mapping, from any campaign (network side)
+  // Both are plain booleans on the row, so nothing is joined on ad id and nothing can fan out.
+  // The flight window of the selection is expanded to one row per date and inner-joined on
+  // DATE(start_at_utc) directly on the partitioned base table; BigQuery prunes partitions through
+  // that join (checked 2026-11-16 on v3, ~1 GB vs 18.5 GB). Dashboards need no viz condition.
   param report_filter {
-    label: 'Report Filter (campaign id or ad id)'
+    label: 'Campaign IDs or Ad IDs'
     type: 'text'
   }
 
@@ -160,6 +162,7 @@ Model attention_base {
     label: 'Network Scope Key'
     type: 'text'
     hidden: true
+    description: 'Legacy city||grouped ad length key of the former network scope chain. Kept for the attention_20261124_bck dataset only; the live dataset uses is_in_scope.'
     definition: @sql
       concat(
         cast({{ city }} as string)
@@ -191,10 +194,58 @@ Model attention_base {
     definition: @sql {{ #SOURCE.selected_flight_end_date }};;
   }
 
+  dimension is_selected {
+    label: 'Is Selected'
+    type: 'truefalse'
+    hidden: false
+    description: 'True when the row belongs to the report_filter selection: its campaign id or its ad id is one of the selected values. Every campaign-side metric (Datapoints, Campaign Average Attention Seconds, ...) counts only these rows. With an empty control every row is selected.'
+    definition: @sql {{ #SOURCE.is_selected }};;
+  }
+
+  dimension is_in_scope {
+    label: 'Is In Network Scope'
+    type: 'truefalse'
+    hidden: false
+    description: 'True when the row is in the network benchmark scope of the selection: its city and grouped ad length are one of the (city, ad length) cells the selected ads were mapped to in creative_city_mapping, whatever campaign the row belongs to. Every network-side metric (Network Average Attention Seconds, Network Attention Events) counts only these rows.'
+    definition: @sql {{ #SOURCE.is_in_scope }};;
+  }
+
   
 
   owner: 'ganonuevo@verticalcity.com'
   query: @sql
+    WITH selected_ads AS (
+      -- every ad of the selection: all ads of a selected campaign id, plus any ad id selected directly
+      SELECT DISTINCT ad_id
+      FROM `data_pipeline.stg_campaigns`
+      WHERE ad_id IS NOT NULL
+        AND (
+          {% filter(report_filter) %} CAST(campaign_id AS STRING) {% end %}
+          OR {% filter(report_filter) %} ad_id {% end %}
+        )
+    ),
+    scope_cells AS (
+      -- network scope: the (city, grouped ad length) cells the selected ads were mapped to, any campaign.
+      -- DISTINCT, so the join below can never multiply a row.
+      SELECT DISTINCT
+        mapping.city,
+        CASE
+          WHEN campaigns.ad_length BETWEEN 5 AND 7 THEN 5
+          WHEN campaigns.ad_length BETWEEN 8 AND 12 THEN 10
+          WHEN campaigns.ad_length BETWEEN 13 AND 16 THEN 15
+          WHEN campaigns.ad_length BETWEEN 17 AND 22 THEN 20
+          WHEN campaigns.ad_length BETWEEN 28 AND 32 THEN 30
+          ELSE campaigns.ad_length
+        END AS ad_length_grouped
+      FROM `data_pipeline.stg_campaigns` AS campaigns
+      INNER JOIN `data_pipeline.creative_city_mapping` AS mapping
+        -- null-safe: Programmatic rows carry a null campaign_id on both sides
+        ON COALESCE(CAST(campaigns.campaign_id AS STRING), '') = COALESCE(CAST(mapping.campaign_id AS STRING), '')
+       AND campaigns.ad_id = mapping.ad_id
+      WHERE campaigns.ad_id IN (SELECT ad_id FROM selected_ads)
+        AND mapping.city IS NOT NULL
+    ),
+    base AS (
     SELECT
           uuid,
           start_at_utc,
@@ -292,11 +343,17 @@ Model attention_base {
           flight_dates.dates IS NOT NULL as is_in_flight_range,
           flight_dates.minimum_flight_date as selected_flight_start_date,
           flight_dates.maximum_flight_date as selected_flight_end_date,
+          -- campaign side: the row's own ids against the selection (no join, no fan-out)
+          COALESCE(
+            {% filter(report_filter) %} CAST(attention.campaign_id AS STRING) {% end %}
+            OR {% filter(report_filter) %} attention.ad_id {% end %}
+          , FALSE) as is_selected
           FROM
           `tech-data-warehouse.data_pipeline.attention_seconds_v3` attention
           -- Flight date clipping applied directly on the partitioned scan. The report_filter
-          -- param matches the same rows as filter_model.report_filter (campaign id for Direct,
-          -- ad id for Programmatic); their min/max flight window is expanded to one row per date.
+          -- param matches stg_campaigns rows by campaign id (Direct) or ad id (Programmatic);
+          -- their min/max flight window is expanded to one row per date. Keep this join as it is:
+          -- it is what lets BigQuery prune partitions.
           INNER JOIN (
             SELECT
               dates,
@@ -333,7 +390,16 @@ Model attention_base {
           where content_type is not null
           ) content_type
           ON attention.ad_id = content_type.ad_id
-          WHERE attention.ad_id IS NOT NULL and attention_seconds_true is NOT NULL and age_group not in ('18 below','no info');;
+          WHERE attention.ad_id IS NOT NULL and attention_seconds_true is NOT NULL and age_group not in ('18 below','no info')
+    )
+    -- network side: one DISTINCT cell per (city, grouped ad length), so this LEFT JOIN is 1:1
+    SELECT
+      base.*,
+      scope_cells.city IS NOT NULL as is_in_scope
+    FROM base
+    LEFT JOIN scope_cells
+      ON base.city = scope_cells.city
+     AND base.ad_length_grouped = scope_cells.ad_length_grouped;;
   models: [
   ]
 }

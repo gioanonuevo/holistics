@@ -8,9 +8,9 @@ Dashboard core_dashboard {
   // ---------------------------------------------------------------------------
   // One control drives both datasets through per-block field mappings (see interactions):
   //   vplus_delivery blocks -> the flight id dimension (raw_campaigns.id)
-  //   attention blocks      -> the attention_base.report_filter PARAM (clips the flight window);
-  //                            they also carry the condition
-  //                            filter_model.report_filter in attention_base.report_filter
+  //   attention blocks      -> the attention_base.report_filter PARAM, which clips the flight
+  //                            window and sets is_selected / is_in_scope inside the model, so
+  //                            the blocks carry no condition
   // Confirmed in the UI on 2026-11-27: a dimension-sourced control does feed the param when it
   // is mapped explicitly with CustomMapping. The default is kept on purpose: an empty control
   // means all flights.
@@ -576,9 +576,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       values: [
         VizFieldFull {
           ref: r(attention.campaign_average_attention_seconds)
@@ -641,9 +638,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       values: [
         VizFieldFull {
           ref: r(attention.active_attention_rate)
@@ -706,9 +700,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       values: [
         VizFieldFull {
           ref: r(attention.attention_vs_digital_dooh)
@@ -771,9 +762,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       values: [
         VizFieldFull {
           ref: r(attention.attention_vs_traditional_ooh)
@@ -836,9 +824,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       values: [
         VizFieldFull {
           ref: r(attention.attention_vs_network_label)
@@ -921,9 +906,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       x_axis: VizFieldFull {
         ref: r(attention_base.start_date_local)
         label: 'Start At Local Date'
@@ -988,9 +970,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       rows: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -1059,9 +1038,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(attention_base.gender)
@@ -1125,9 +1101,6 @@ Dashboard core_dashboard {
         operator: 'is_not'
         value: 'Not Confident'
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       legend: VizFieldFull {
         ref: r(attention_base.gender_pie)
         label: 'Gender'
@@ -1179,9 +1152,6 @@ Dashboard core_dashboard {
         operator: 'is_not'
         value: 'Not Confident'
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       legend: VizFieldFull {
         ref: r(attention_base.age_group)
         label: 'Age Group'
@@ -1230,9 +1200,6 @@ Dashboard core_dashboard {
         operator: 'is'
         value: true
       }
-      conditions: [
-        'filter_model.report_filter in attention_base.report_filter'
-      ]
       fields: [
         VizFieldFull {
           ref: r(ad_facts.campaign_id)
