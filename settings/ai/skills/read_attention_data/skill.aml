@@ -1,6 +1,6 @@
 Skill read_attention_data {
   label: 'Read attention data'
-  description: "Use whenever a question touches the Attention dataset: attention seconds, average attention, active attention, datapoints, campaign vs network benchmarks, attention by creative, city, gender or age group, or a campaign id / ad id report. Typical phrasings: 'how did campaign 10605 perform', 'attention by gender for this campaign', 'is this ad above the network average', 'which creative held attention longest'. Gives the selection rules and benchmark choices that the field descriptions alone do not make obvious."
+  description: "Use whenever a question touches the Attention dataset: attention seconds, average attention, active attention, datapoints, campaign vs network benchmarks, attention by creative, city, gender or age group, or a campaign id / ad id report. Typical phrasings: 'how did campaign 10605 perform', 'attention by gender for this campaign', 'is this ad above the network average', 'which creative held attention longest', 'gender split for this campaign', 'build an attention dashboard for this client'. Gives the selection rules and benchmark choices that the field descriptions alone do not make obvious."
   invocation: 'auto'
   content: @md
     ## What a row is
@@ -22,6 +22,14 @@ Skill read_attention_data {
 
     Several values pool into one window, one campaign average and one network. If the user gives no campaign
     or ad, ask which one before querying; unscoped numbers are rarely what they mean.
+
+    ## Finding the id from a campaign or client name
+    The param takes ids only. When the user gives a name, look it up first in the vplus_delivery dataset:
+    `filters { vplus_flight_facts.campaign_name ilike '%name%' }`, returning campaign_id, campaign_name,
+    campaign_type, status, flight_start and flight_end. campaign_name is free text typed by the team (usually
+    agency, client, markets and dates in one string), so spellings vary and one client has many campaigns.
+    Show the matches and get the user to confirm the ids before analysing; do not pick one silently. This
+    lookup covers Direct campaigns only. Programmatic selections have no flight record, so ask for the ad ids.
 
     ## Query shape
     ```
@@ -54,6 +62,20 @@ Skill read_attention_data {
 
     A demographic benchmark in a table not grouped by that demographic returns a plausible but wrong number.
     attention_vs_campaign compares a row with the whole selection and is 0% at campaign level.
+
+    ## Gender share and counts
+    For a gender ratio, split or count (pie, donut, "what share were women"), group by
+    attention_base.gender_pie and exclude 'Not Confident', with campaign_datapoints as the measure.
+    attention_base.gender puts every observation into Men or Women, including the ones where the estimate is
+    not confident, so its split is skewed (campaign 10605: 69% men on gender, 60% on gender_pie). Keep gender
+    for attention averages and the by-gender benchmarks, which are defined on it; averages grouped by
+    gender_pie are not comparable with them.
+
+    ## Building a dashboard
+    One FilterBlock sourced from the param attention_base.report_filter is the only wiring a block on this
+    dataset needs. Add no conditions and no filter on is_in_flight_range, is_selected or is_in_scope. Give the
+    control a default value, because an empty control means all data. Pick metrics per block with the table
+    above.
 
     ## Before reporting
     - Include attention_events when quoting a network comparison. Zero means the selection's ads are missing

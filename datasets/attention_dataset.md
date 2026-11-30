@@ -149,8 +149,8 @@ All on `attention_base` unless noted.
 | `attention_seconds` | Seconds the person looked | Source column `attention_seconds_true` |
 | `exposure_category` | `Message Exposure` (2.5 s or longer) or `Brand Exposure` (shorter) | Basis of Active Attention |
 | `atleast_1_sec`, `atleast_1_5_sec`, `atleast_2_sec` | Threshold flags, as text such as `>=1` and `<1` | Text, not true/false |
-| `gender` | Estimated gender (`Men`, `Women`) | |
-| `gender_pie` | Gender label used by the gender donut in the deck | |
+| `gender` | Estimated gender (`Men`, `Women`). Every observation gets one of the two | Use for attention averages and the by-gender benchmarks |
+| `gender_pie` | `Men`, `Women` or `Not Confident` | Use for gender ratios and counts, excluding `Not Confident` (section 6) |
 | `age_group`, `generation` | Estimated age bucket and generation | `18 below` and `no info` are already excluded |
 | `ad_id` | Ad the person looked at | Text. Programmatic ids are long hex strings |
 | `campaign_id` | Campaign of the observation | Do not filter on it to select a campaign (section 2) |
@@ -214,6 +214,26 @@ Points that are easy to get wrong:
 - Results come back 100 rows at a time through the MCP tools; the total row count is reported.
 
 ## 6. Nuances and known gaps
+
+**Gender ratio and counts use `gender_pie`, not `gender`.** `gender` assigns every observation to Men or Women,
+including those where the estimate is not confident. `gender_pie` keeps those apart as `Not Confident`. For a
+gender split, pie, donut or count, group by `gender_pie` and exclude `Not Confident`. For campaign 10605:
+
+| | Men | Women | Men share |
+|---|---|---|---|
+| `gender` | 22,080 | 10,076 | 69% |
+| `gender_pie`, confident only | 7,704 | 5,207 | 60% |
+
+About 60% of that campaign's observations are `Not Confident`, so the two splits differ a lot. Keep `gender` for
+attention averages and the by-gender network benchmarks, which are defined on it. Averages grouped by
+`gender_pie` are not comparable with those benchmarks.
+
+**Finding a campaign by name.** The report filter takes ids only. Campaign names live in the `vplus_delivery`
+dataset as `vplus_flight_facts.campaign_name`, free text typed by the team, usually agency, client, markets and
+dates in one string. Search it with a contains match (`ilike '%name%'`), list the matching ids with type, status
+and flight dates, and confirm which ones are meant before analysing. A search for one client can return several
+campaigns, including old ones. There is no separate client field, and programmatic ads have no flight record, so
+those need ad ids.
 
 **Three different date windows exist for one campaign.** The contractual flight (in `vplus_delivery`), the ad
 windows in `stg_campaigns`, and the window this dataset applies, which is the earliest start to the latest end of
