@@ -9,16 +9,16 @@ Skill read_attention_data {
     already excluded.
 
     ## Selecting a campaign
-    The selection is one text value: a campaign id for Direct buys (10605), an ad id for Programmatic buys.
-    Set it in two places, because each does a different job:
+    The selection is a text value: a campaign id for Direct buys (10605), an ad id for Programmatic buys.
+    Set it in one place only, the model param:
 
-    - `params { attention_base.report_filter in ['10605'] }` clips the data to the selection's flight window.
-    - `filters { filter_model.report_filter in attention_base.report_filter }` derives the network scope
-      (same cities and grouped ad lengths) and identifies the campaign's own rows.
+    `params { attention_base.report_filter in ['10605'] }`
 
-    With only the param, campaign metrics cover every campaign in the window. With only the filter, the window
-    is every flight date ever. Do not select a campaign by filtering attention_base.campaign_id: it skips the
-    date clip and removes the network rows, so every benchmark is wrong.
+    The model turns it into the flight-window clip and two row flags: is_selected (the selection's own rows,
+    used by every campaign metric) and is_in_scope (same cities and grouped ad lengths, any campaign, used by
+    every network metric). So add no other selection filter. Filtering attention_base.campaign_id, ad_id or
+    is_selected instead of setting the param removes the network rows and, without the param, skips the date
+    clip, so every benchmark is wrong. An empty param means all data.
 
     Several values pool into one window, one campaign average and one network. If the user gives no campaign
     or ad, ask which one before querying; unscoped numbers are rarely what they mean.
@@ -34,7 +34,6 @@ Skill read_attention_data {
         network_events: attention_events,
       }
       params { attention_base.report_filter in ['10605'], }
-      filters { filter_model.report_filter in attention_base.report_filter, }
     }
     ```
     Label every dimension and measure, reference dataset metrics by bare name, and quote ids as text.

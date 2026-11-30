@@ -2,7 +2,7 @@
 title: Attention dataset guide
 dataset: attention
 status: draft
-last_reviewed: 2026-11-27
+last_reviewed: 2026-11-30
 audience: analysts, report builders, AI agents
 ---
 
@@ -40,23 +40,29 @@ Almost every question starts with "for campaign X". The selection is one value c
 Several values can be selected together (for example the ad ids that make up one programmatic campaign, or several
 campaign ids). They are then **pooled**: one date window, one campaign average, one network benchmark.
 
-The selection does two jobs, and both must be set or the numbers are wrong:
+The selection is set in **one place only**: the param `attention_base.report_filter`. Since 2026-11-27 (the
+"single path" design) the model resolves that one value into everything else:
 
-1. **Date window.** The param `attention_base.report_filter` clips the data to the flight window of the selection
-   (earliest start to latest end across the selected rows of `stg_campaigns`).
-2. **Network scope.** The condition `filter_model.report_filter in attention_base.report_filter` tells the dataset
-   which cities and ad lengths the selection ran in, which defines the network it is compared against.
+1. **Date window.** The data is clipped to the flight window of the selection (earliest start to latest end across
+   the selected rows of `stg_campaigns`).
+2. **`is_selected`.** True on rows whose own campaign id or ad id is one of the selected values. Every campaign-side
+   metric counts only these rows.
+3. **`is_in_scope`.** True on rows whose city and grouped ad length match a cell the selected ads were mapped to,
+   whatever campaign the row belongs to. Every network-side metric counts only these rows.
 
-What goes wrong when one is missing:
+Nothing else is needed: no extra filter, no condition, no join to a selection model.
 
 | Set up | Result |
 |---|---|
-| Param set, condition missing | Date window is right, but campaign metrics cover every campaign in that window and the network is the whole network |
-| Condition set, param missing | Campaign rows are right, but the window is every flight date ever, so the scan is large and the network covers all time |
-| Neither | All data (about 35.8M observations, average about 5.14 s) |
-| A plain filter on `attention_base.campaign_id` | Not supported. It does not clip dates and it removes the network rows, so every benchmark is wrong |
+| Param set | Correct campaign and network numbers |
+| Param empty | All data: every flight date, every row selected, every mapped cell in scope. A large scan and rarely what anyone means |
+| A plain filter on `attention_base.campaign_id` or `ad_id` instead of the param | Not supported. It does not clip dates and it removes the network rows, so every benchmark is wrong |
+| A filter on `is_selected` or `is_in_scope` | Do not add one. The metrics already apply them; filtering on `is_selected` removes the network rows |
 
 On dashboards this is one control. See section 8.
+
+Older material may mention `filter_model`, a `filter_model.report_filter in attention_base.report_filter`
+condition, or a filter on `is_in_flight_range`. All three belonged to the previous design and are no longer used.
 
 ### Campaign id spaces
 
@@ -80,8 +86,9 @@ different numbering. Flight and delivery facts for the same id live in the separ
 
 ### Network side (the benchmark)
 
-The **network** is every observation, from any campaign, that ran in the same city and grouped ad length cells as
-the selection, inside the same date window. It includes the selection's own observations.
+The **network** is every observation, from any campaign, in the same city and grouped ad length cells the selected
+ads were mapped to, inside the same date window (the rows flagged `is_in_scope`). It includes the selection's own
+observations.
 
 | Metric | Label | How to read it |
 |---|---|---|
@@ -155,7 +162,9 @@ All on `attention_base` unless noted.
 | `device_id` | Screen MAC address | Joins to `screens.mac_address` |
 | `start_at_utc`, `start_date_utc` | Observation time in UTC | The flight window is applied on the UTC date |
 | `start_at_local`, `start_date_local` | Observation time in the property's province time zone | Use for time-of-day and daily trends shown to clients |
-| `is_in_flight_range` | Always true for rows that survive the clip | Kept for dashboards that filter on it |
+| `is_selected` | The row belongs to the selection | Applied inside the campaign metrics. Useful as a column when checking a result |
+| `is_in_scope` | The row is in the network benchmark scope | Applied inside the network metrics. Useful as a column when checking a result |
+| `is_in_flight_range` | Always true, because rows outside the window are already removed | No need to filter on it |
 | `uuid`, `play_id` | Row and play identifiers | `uuid` is not unique (section 6) |
 
 Joined models:
@@ -167,7 +176,10 @@ Joined models:
 | [creative_img](/models/creative_img.model.aml) | `ad_id` | creative thumbnail, media type, ad name |
 | [creative_groups_lu](/models/creative_groups_lu.model.aml) | `ad_id` | client dashboard creative group |
 | [ad_facts](/models/ad_facts.model.aml) | `ad_id` | ad name, type, run dates and progress |
-| [filter_model](/models/filter_model.model.aml) | selection chain | the list of valid report filter values, with type (Direct or Programmatic) and flight dates |
+
+These are lookups with one row per screen, property or ad, so they add attributes without multiplying
+observations. The models `filter_model`, `network_scope_v2`, `campaign_network_scope_bridge_v2` and
+`data_pipeline_stg_campaigns` are still in the project but are no longer part of this dataset.
 
 ## 5. Querying with AQL
 
@@ -189,15 +201,12 @@ explore {
   params {
     attention_base.report_filter in ['10605'],
   }
-  filters {
-    filter_model.report_filter in attention_base.report_filter,
-  }
 }
 ```
 
 Points that are easy to get wrong:
 
-- The selection goes in a `params` block, and the scope condition goes in `filters`. Both are needed.
+- The selection goes in a `params` block, not in `filters`. That is the only selection the query needs.
 - Dimensions and measures are labelled (`gender: attention_base.gender`).
 - Dataset metrics are referenced by bare name (`campaign_datapoints`), not `attention.campaign_datapoints`.
 - For several values use `in ['10617', '10618', '10619']`. Campaign ids and ad ids can be mixed.
@@ -229,9 +238,10 @@ crossed with all selected lengths, so mixed-length programmatic selections diffe
 a demography join, and resolved cities through a screen lookup that is occasionally stale. Campaign averages match
 Looker exactly; network averages differ in the third or fourth decimal.
 
-**Reused ads.** The campaign metrics join through `stg_campaigns`, which has several rows per ad when an ad runs in
-several flights. Campaigns do not share creatives today, so this does not bite, but an ad reused across flights
-would be weighted more than once.
+**Programmatic numbers changed on 2026-11-27.** The previous design joined observations to the campaign tables on
+ad id, which counted a programmatic observation once per matching row (up to 20 times). One seven-ad selection read
+69,961 datapoints against 7,731 real ones. The single path design removed that join. Direct campaigns were never
+affected and reproduce exactly; any programmatic figure produced before that date should be re-run.
 
 **Property attributes come through screens.** Province, FSA and property type reach an observation through its
 screen. A device missing from `screens` has no property attributes even though the observation has a property
@@ -257,15 +267,16 @@ Use these to confirm nothing has drifted after a change.
 | 10605 | Network average (overall) | 5.233177 |
 | 10605 | Network observations | 85,040 |
 | 10605 | Screens with attention | 21 |
-| 101617 (Programmatic ad) | Datapoints, window | 2,960, Aug 12 to Sep 8 2026 |
-| 10617 + 10618 + 10619 | Network average, observations | 5.258771 over 685,143 |
+| 10617 + 10618 + 10619 (Direct) | Datapoints, campaign average | 56,638, 5.56043 |
+| 10617 + 10618 + 10619 | Network average, observations | 5.25877 over 685,143 |
+| Seven programmatic ads (listed in the handover note, section 13) | Datapoints, campaign average | 7,731, 5.23482 |
+| Seven programmatic ads | Network average, observations | 4.90087 over 335,604 |
 
 ## 8. Using it on dashboards
 
-- One control per dashboard selects the campaign. It feeds the param `attention_base.report_filter`.
-- Every block on the dataset carries the condition `filter_model.report_filter in attention_base.report_filter`.
-  To make an empty control mean "all data", use
-  `coalesce((attention_base.report_filter | first()), '__all__') == '__all__' or filter_model.report_filter in attention_base.report_filter`.
+- One control per dashboard selects the campaign. It feeds the param `attention_base.report_filter` and accepts
+  several values.
+- Blocks need nothing else: no `conditions`, no filter on `is_in_flight_range`. An empty control means all data.
 - One control can drive both this dataset and `vplus_delivery` through a custom mapping, as
   [core_dashboard](/dashboards/core_dashboard.page.aml) does.
 - Previewing a single block from the CLI ignores dashboard controls, so check control behaviour in the UI.
