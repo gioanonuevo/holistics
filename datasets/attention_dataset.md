@@ -12,7 +12,7 @@ How to read and query the [Attention dataset](/datasets/attention.dataset.aml). 
 select a campaign, what each metric means, which benchmark to use in which table, and the known quirks of the data.
 
 The short version for agents is the AI Skill
-[read_attention_data](/settings/ai/skills/read_attention_data/skill.aml). This guide is the long version. When the
+[attention_insights](/settings/ai/skills/attention_insights/skill.aml). This guide is the long version. When the
 two disagree, the AML definitions win, then this guide.
 
 ## 1. What the data is
@@ -178,7 +178,8 @@ Joined models:
 | [ad_facts](/models/ad_facts.model.aml) | `ad_id` | ad name, type, run dates and progress |
 
 These are lookups with one row per screen, property or ad, so they add attributes without multiplying
-observations. The models `filter_model`, `network_scope_v2`, `campaign_network_scope_bridge_v2` and
+observations. `data_pipeline_raw_campaigns` is also in the dataset, unrelated to the rest, for finding a campaign
+id from its name (section 6). The models `filter_model`, `network_scope_v2`, `campaign_network_scope_bridge_v2` and
 `data_pipeline_stg_campaigns` are still in the project but are no longer part of this dataset.
 
 ## 5. Querying with AQL
@@ -228,12 +229,17 @@ About 60% of that campaign's observations are `Not Confident`, so the two splits
 attention averages and the by-gender network benchmarks, which are defined on it. Averages grouped by
 `gender_pie` are not comparable with those benchmarks.
 
-**Finding a campaign by name.** The report filter takes ids only. Campaign names live in the `vplus_delivery`
-dataset as `vplus_flight_facts.campaign_name`, free text typed by the team, usually agency, client, markets and
+**Finding a campaign by name.** The report filter takes ids only. Campaign names are in this dataset on
+[data_pipeline_raw_campaigns](/models/data_pipeline_raw_campaigns.model.aml), whose `campaign_id` is the flight id
+the report filter expects. `campaign_name` is free text typed by the team, usually agency, client, markets and
 dates in one string. Search it with a contains match (`ilike '%name%'`), list the matching ids with type, status
-and flight dates, and confirm which ones are meant before analysing. A search for one client can return several
-campaigns, including old ones. There is no separate client field, and programmatic ads have no flight record, so
+and dates, and confirm which ones are meant before analysing. A search for one client can return several
+campaigns, including old ones. There is no separate client field, and programmatic ads have no row there, so
 those need ad ids.
+
+That model is deliberately **not related** to `attention_base`. It is a lookup to query on its own, in a first
+step; do not combine its fields with attention metrics in one query, and do not add a relationship to it (a join
+on the selection is what inflated programmatic numbers before 2026-11-27).
 
 **Three different date windows exist for one campaign.** The contractual flight (in `vplus_delivery`), the ad
 windows in `stg_campaigns`, and the window this dataset applies, which is the earliest start to the latest end of

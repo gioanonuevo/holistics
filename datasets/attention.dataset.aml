@@ -11,7 +11,10 @@ Dataset attention {
     creative_groups_lu,
     ad_facts,
     properties,
-    screens
+    screens,
+    // name lookup only: campaign_name -> campaign_id (= flight id for the report_filter param).
+    // Deliberately NO relationship to attention_base (single path, nothing may fan out).
+    data_pipeline_raw_campaigns
   ]
 
   relationships: [

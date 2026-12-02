@@ -1,7 +1,7 @@
 Model data_pipeline_raw_campaigns {
   type: 'table'
   label: 'Campaigns'
-  description: 'One row per original campaign. This model provides campaign identity and metadata for network-scope filtering.'
+  description: 'One row per Direct campaign (flight) from data_pipeline.raw_campaigns. campaign_id is the flight id used as the attention report filter and as vplus_flight_facts.campaign_id. Use it to find a campaign id from its name: campaign_name is free text entered by the team (agency, client, markets, dates), so search with a contains match and confirm the result. In the attention dataset it has no relationship to attention_base; query it on its own.'
   data_source_name: 'vc_data_warehouse'
 
   dimension campaign_id {

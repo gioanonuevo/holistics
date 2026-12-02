@@ -1,5 +1,5 @@
-Skill read_attention_data {
-  label: 'Read attention data'
+Skill attention_insights {
+  label: 'Attention'
   description: "Use whenever a question touches the Attention dataset: attention seconds, average attention, active attention, datapoints, campaign vs network benchmarks, attention by creative, city, gender or age group, or a campaign id / ad id report. Typical phrasings: 'how did campaign 10605 perform', 'attention by gender for this campaign', 'is this ad above the network average', 'which creative held attention longest', 'gender split for this campaign', 'build an attention dashboard for this client'. Gives the selection rules and benchmark choices that the field descriptions alone do not make obvious."
   invocation: 'auto'
   content: @md
@@ -24,12 +24,29 @@ Skill read_attention_data {
     or ad, ask which one before querying; unscoped numbers are rarely what they mean.
 
     ## Finding the id from a campaign or client name
-    The param takes ids only. When the user gives a name, look it up first in the vplus_delivery dataset:
-    `filters { vplus_flight_facts.campaign_name ilike '%name%' }`, returning campaign_id, campaign_name,
-    campaign_type, status, flight_start and flight_end. campaign_name is free text typed by the team (usually
-    agency, client, markets and dates in one string), so spellings vary and one client has many campaigns.
-    Show the matches and get the user to confirm the ids before analysing; do not pick one silently. This
-    lookup covers Direct campaigns only. Programmatic selections have no flight record, so ask for the ad ids.
+    The param takes ids only. When the user gives a name, look the id up first, in this same dataset, as a
+    separate query on data_pipeline_raw_campaigns (its campaign_id is the flight id the param expects):
+
+    ```
+    explore {
+      dimensions {
+        campaign_id: data_pipeline_raw_campaigns.campaign_id,
+        campaign_name: data_pipeline_raw_campaigns.campaign_name,
+        campaign_type: data_pipeline_raw_campaigns.campaign_type,
+        status: data_pipeline_raw_campaigns.status,
+        start_at: data_pipeline_raw_campaigns.start_at,
+        end_at: data_pipeline_raw_campaigns.end_at,
+      }
+      filters { data_pipeline_raw_campaigns.campaign_name ilike '%name%', }
+    }
+    ```
+
+    campaign_name is free text typed by the team (usually agency, client, markets and dates in one string),
+    so spellings vary and one client has many campaigns, old ones included. Show the matches and get the
+    user to confirm the ids before analysing; do not pick one silently. Then pass the confirmed ids to the
+    param as quoted text. campaign_id is numeric here and can display as 10617.0; the param value is '10617'. data_pipeline_raw_campaigns is not related to attention_base, so never put its
+    fields in the same query as attention metrics. It covers Direct campaigns only; Programmatic selections
+    have no row there, so ask for the ad ids.
 
     ## Query shape
     ```
