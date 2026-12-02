@@ -1,7 +1,7 @@
 Dashboard campaign_attention_report {
   title: 'Campaign Attention Report'
   description: @md
-    Official attention report for one Vertical Impression campaign. Pick a campaign id (Direct) or one or more ad ids (Programmatic) and the whole report follows: campaign attention versus the network benchmark, the daily trend, creatives, audience and markets. Built on the validated attention dataset and the VI client theme.
+    Official attention report for one Vertical Impression campaign. Pick a campaign id (Direct) or one or more ad ids (Programmatic) and the whole report follows: campaign attention versus the network benchmark, the daily trend, active attention, creatives, audience and markets. Built on the validated attention dataset and the VI client theme.
   ;;
   owner: 'ganonuevo@verticalcity.com'
   theme: vi_client_dark_theme
@@ -44,36 +44,41 @@ Dashboard campaign_attention_report {
   // ---------------------------------------------------------------------------
   block b_title: TextBlock {
     content: @md
-# Campaign Attention Report
-Attention measured on Vertical Impression elevator screens for the selected campaign, benchmarked against the network: every other ad that ran in the same cities, at the same ad length, during the same flight window. All figures are restricted to the campaign flight window.
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:32px;">
+<div>
+<h1 style="margin:0 0 8px;">Campaign Attention Report</h1>
+<p style="margin:0;">Attention measured on Vertical Impression elevator screens for the selected campaign, benchmarked against the network: every other ad that ran in the same cities, at the same ad length, during the same flight window. All figures are restricted to the campaign flight window.</p>
+</div>
+<img src="https://uploads-ssl.webflow.com/5de034f7b1a94eee0c714fde/5e879e904fbaeaf7b6177f84_VI_Logo_140px.png" alt="Vertical Impression" style="height:48px;width:auto;flex:none;" />
+</div>
     ;;
   }
 
   block h_trend: TextBlock {
     content: @md
 ## Attention over time
-Daily datapoints (bars) with the campaign average attention and the network average attention for the same day (lines). Days with very few datapoints are noisy.
+Campaign average attention for each day of the flight, against the overall network average attention for the whole flight window (one flat benchmark line).
     ;;
   }
 
   block h_mix: TextBlock {
     content: @md
-## Exposure and format
-Message exposure is an attention event of 2.5 seconds or more, brand exposure anything shorter. The format table compares image and video and each grouped ad length against the campaign and the network.
+## Active attention and format
+Active Attention is the share of all exposures that were message exposures: attention of 2.5 seconds or more. The format table compares image and video and each grouped ad length against the campaign and the network.
     ;;
   }
 
   block h_creatives: TextBlock {
     content: @md
 ## Creative performance
-Average attention of each creative (ad) in the campaign against the network benchmark line. The table adds datapoints, format and the difference versus the campaign average and versus the network.
+Average attention of each creative (ad) in the campaign against the network benchmark line. The table adds format and the difference versus the campaign average and versus the network.
     ;;
   }
 
   block h_audience: TextBlock {
     content: @md
 ## Audience
-Average attention by detected age group and gender. Each demographic is compared with the network average of the same demographic, so a segment is above or below the people like them on the network, not the overall average.
+Who the campaign reached, as the age and gender distribution of its audience, and the average attention by detected age group and gender. Each demographic is compared with the network average of the same demographic, so a segment is above or below the people like them on the network, not the overall average.
     ;;
   }
 
@@ -90,9 +95,9 @@ Where the campaign earned attention: city, province, property type and screen lo
   block ai_overview: AiBlock {
     label: 'Campaign highlights'
     prompt: @md
-      You are writing the highlights panel of a client-facing campaign attention report for a digital out-of-home advertiser. Use @VizBlock:campaign_attention_report.k_campaign_avg, @VizBlock:campaign_attention_report.k_vs_network, @VizBlock:campaign_attention_report.k_datapoints, @VizBlock:campaign_attention_report.k_screens, @VizBlock:campaign_attention_report.v_window, @VizBlock:campaign_attention_report.v_trend, @VizBlock:campaign_attention_report.v_exposure and @VizBlock:campaign_attention_report.v_format.
+      You are writing the highlights panel of a client-facing campaign attention report for a digital out-of-home advertiser. Use @VizBlock:campaign_attention_report.k_campaign_avg, @VizBlock:campaign_attention_report.k_vs_network, @VizBlock:campaign_attention_report.k_active_attention, @VizBlock:campaign_attention_report.k_screens, @VizBlock:campaign_attention_report.v_window, @VizBlock:campaign_attention_report.v_trend and @VizBlock:campaign_attention_report.v_format.
 
-      Cover: how the campaign average attention compares with the network average (state both numbers and the percentage difference), the size of the evidence (datapoints, screens, flight window), how attention moved over the flight (best and weakest stretch, any clear trend), the share of message exposure, and which format or ad length did best. Treat a difference within plus or minus 1.5% of the network as on par.
+      Cover: how the campaign average attention compares with the network average (state both numbers and the percentage difference), the footprint (screens, flight window), how attention moved over the flight against the flat network line (best and weakest stretch, any clear trend), the Active Attention rate (share of exposures of 2.5 seconds or more), and which format or ad length did best. Never mention datapoint or observation counts. Treat a difference within plus or minus 1.5% of the network as on par.
 
       Return only a compact, polished HTML fragment, no Markdown and no code fences. Use this spacing structure exactly: one outer <div style="line-height: 1.65; font-size: 14px;">; a headline <p style="margin: 0 0 12px;"> with a short bold headline; a <ul style="margin: 0 0 14px; padding-left: 22px;"> with up to four <li style="margin-bottom: 8px;"> items, one complete observation each; and a closing <p style="margin: 14px 0 0;"> with one clearly labelled takeaway for the client. Label positive, negative, on-par and takeaway findings with small coloured pill <span> tags using minimal inline styles. Use only <div>, <p>, <strong>, <span>, <ul>, <li> and <br>. No tables, headings, images, links, scripts or emojis. Under 170 words.
     ;;
@@ -103,7 +108,7 @@ Where the campaign earned attention: city, province, property type and screen lo
     prompt: @md
       You are writing the creative callouts of a client-facing campaign attention report. Use @VizBlock:campaign_attention_report.v_ad_chart and @VizBlock:campaign_attention_report.v_ads only.
 
-      Name the strongest and the weakest creative by ad id with their average attention and their difference versus the campaign average and versus the network, say whether image or video and which ad length is winning, and flag any creative with too few datapoints to trust (under 300). Treat a difference within plus or minus 1.5% as on par.
+      Name the strongest and the weakest creative by ad id with their average attention and their difference versus the campaign average and versus the network, and say whether image or video and which ad length is winning. Treat a difference within plus or minus 1.5% as on par. Never mention datapoint or observation counts.
 
       Return only a compact, polished HTML fragment, no Markdown and no code fences. Use this spacing structure exactly: one outer <div style="line-height: 1.65; font-size: 14px;">; a headline <p style="margin: 0 0 12px;"> with a short bold headline; a <ul style="margin: 0 0 14px; padding-left: 22px;"> with up to four <li style="margin-bottom: 8px;"> items, one complete observation each; and a closing <p style="margin: 14px 0 0;"> with one clearly labelled recommendation on which creative to lean on. Label positive, negative, on-par and recommendation findings with small coloured pill <span> tags using minimal inline styles. Use only <div>, <p>, <strong>, <span>, <ul>, <li> and <br>. No tables, headings, images, links, scripts or emojis. Under 160 words.
     ;;
@@ -112,9 +117,9 @@ Where the campaign earned attention: city, province, property type and screen lo
   block ai_audience: AiBlock {
     label: 'Audience callouts'
     prompt: @md
-      You are writing the audience callouts of a client-facing campaign attention report. Use @VizBlock:campaign_attention_report.v_age, @VizBlock:campaign_attention_report.v_gender and @VizBlock:campaign_attention_report.v_gender_age only.
+      You are writing the audience callouts of a client-facing campaign attention report. Use @VizBlock:campaign_attention_report.v_age_pie, @VizBlock:campaign_attention_report.v_gender_pie, @VizBlock:campaign_attention_report.v_age, @VizBlock:campaign_attention_report.v_gender and @VizBlock:campaign_attention_report.v_gender_age only.
 
-      Name the age group and the gender with the highest average attention, say how each compares with the network average of the same demographic, name the single best gender and age combination, and point out any segment that is clearly below its network benchmark. Treat a difference within plus or minus 1.5% as on par. Ignore segments with fewer than 100 datapoints.
+      Say which age group and which gender make up the largest share of the audience (percentages only), name the age group and the gender with the highest average attention, say how each compares with the network average of the same demographic, name the single best gender and age combination, and point out any segment that is clearly below its network benchmark. Treat a difference within plus or minus 1.5% as on par. Never mention datapoint or observation counts.
 
       Return only a compact, polished HTML fragment, no Markdown and no code fences. Use this spacing structure exactly: one outer <div style="line-height: 1.65; font-size: 14px;">; a headline <p style="margin: 0 0 12px;"> with a short bold headline; a <ul style="margin: 0 0 14px; padding-left: 22px;"> with up to four <li style="margin-bottom: 8px;"> items, one complete observation each; and a closing <p style="margin: 14px 0 0;"> with one clearly labelled takeaway about who the campaign resonated with. Label positive, negative, on-par and takeaway findings with small coloured pill <span> tags using minimal inline styles. Use only <div>, <p>, <strong>, <span>, <ul>, <li> and <br>. No tables, headings, images, links, scripts or emojis. Under 160 words.
     ;;
@@ -125,7 +130,7 @@ Where the campaign earned attention: city, province, property type and screen lo
     prompt: @md
       You are writing the market callouts of a client-facing campaign attention report. Use @VizBlock:campaign_attention_report.v_city_chart, @VizBlock:campaign_attention_report.v_city, @VizBlock:campaign_attention_report.v_province, @VizBlock:campaign_attention_report.v_property and @VizBlock:campaign_attention_report.v_screen_location only.
 
-      Name the top and bottom city by average attention with their difference versus the campaign average and versus the network, say which province carried most datapoints, compare residential and commercial properties, and compare elevator and lobby screens. Treat a difference within plus or minus 1.5% as on par. Ignore rows with fewer than 100 datapoints.
+      Name the top and bottom city by average attention with their difference versus the campaign average and versus the network, say which province had the highest average attention, compare residential and commercial properties, and compare elevator and lobby screens. Treat a difference within plus or minus 1.5% as on par. Never mention datapoint or observation counts.
 
       Return only a compact, polished HTML fragment, no Markdown and no code fences. Use this spacing structure exactly: one outer <div style="line-height: 1.65; font-size: 14px;">; a headline <p style="margin: 0 0 12px;"> with a short bold headline; a <ul style="margin: 0 0 14px; padding-left: 22px;"> with up to four <li style="margin-bottom: 8px;"> items, one complete observation each; and a closing <p style="margin: 14px 0 0;"> with one clearly labelled recommendation on where to weight the next flight. Label positive, negative, on-par and recommendation findings with small coloured pill <span> tags using minimal inline styles. Use only <div>, <p>, <strong>, <span>, <ul>, <li> and <br>. No tables, headings, images, links, scripts or emojis. Under 160 words.
     ;;
@@ -176,16 +181,19 @@ Where the campaign earned attention: city, province, property type and screen lo
     }
   }
 
-  block k_datapoints: VizBlock {
-    label: 'Datapoints'
+  block k_active_attention: VizBlock {
+    label: 'Active Attention'
+    description: @md
+      Message exposures (attention of 2.5 seconds or more) as a share of all exposures of the campaign.
+    ;;
     settings {
       hide_label: true
     }
     viz: MetricKpi {
       dataset: attention
       value: VizFieldFull {
-        ref: r(attention.campaign_datapoints)
-        label: 'Datapoints'
+        ref: r(attention.active_attention_rate)
+        label: 'Active Attention'
         format {
           type: 'number'
           pattern: 'inherited'
@@ -256,14 +264,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           }
         },
         VizFieldFull {
-          ref: r(attention.attention_events)
-          label: 'Network Attention Events'
-          format {
-            type: 'number'
-            pattern: '#,###'
-          }
-        },
-        VizFieldFull {
           ref: r(attention.attention_vs_network)
           label: 'Attention vs Network'
           format {
@@ -292,23 +292,6 @@ Where the campaign earned attention: city, province, property type and screen lo
         }
       }
       y_axis {
-        label: 'Datapoints'
-        series {
-          mark_type: 'column'
-          field: VizFieldFull {
-            ref: r(attention.campaign_datapoints)
-            label: 'Datapoints'
-            format {
-              type: 'number'
-              pattern: '#,###'
-            }
-          }
-        }
-        settings {
-          alignment: 'left'
-        }
-      }
-      y_axis {
         label: 'Average Attention (s)'
         series {
           mark_type: 'line'
@@ -324,16 +307,13 @@ Where the campaign earned attention: city, province, property type and screen lo
         series {
           mark_type: 'line'
           field: VizFieldFull {
-            ref: r(attention.average_attention_seconds)
-            label: 'Network Average Attention'
+            ref: r(attention.network_average_overall)
+            label: 'Network Average Attention (overall)'
             format {
               type: 'number'
               pattern: '#,###0.00'
             }
           }
-        }
-        settings {
-          alignment: 'right'
         }
       }
       settings {
@@ -348,39 +328,6 @@ Where the campaign earned attention: city, province, property type and screen lo
     }
   }
 
-  block v_exposure: VizBlock {
-    label: 'Datapoints by exposure'
-    viz: CombinationChart {
-      dataset: attention
-      x_axis: VizFieldFull {
-        ref: r(attention_base.exposure_category)
-        label: 'Exposure'
-        format {
-          type: 'text'
-        }
-      }
-      y_axis {
-        series {
-          mark_type: 'bar'
-          field: VizFieldFull {
-            ref: r(attention.campaign_datapoints)
-            label: 'Datapoints'
-            format {
-              type: 'number'
-              pattern: '#,###'
-            }
-          }
-        }
-      }
-      settings {
-        legend_label: 'top'
-        sort: LineFamilySort {
-          type: 'xaxis'
-          direction: 'asc'
-        }
-      }
-    }
-  }
   block v_format: VizBlock {
     label: 'By format and ad length'
     viz: DataTable {
@@ -404,13 +351,9 @@ Where the campaign earned attention: city, province, property type and screen lo
           uname: 'attention_base_ad_length_grouped'
         },
         VizFieldFull {
-          label: 'Datapoints'
-          ref: r(attention.campaign_datapoints)
-          format {
-            type: 'number'
-            pattern: '#,###'
-          }
-          uname: 'custom_campaign_datapoints'
+          label: 'Active Attention'
+          ref: r(attention.active_attention_rate)
+          uname: 'custom_active_attention_rate'
         },
         VizFieldFull {
           label: 'Average Attention (s)'
@@ -439,32 +382,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           enabled: true
           debug_comments: true
         }
-        column_styles: [
-          ColumnStyle {
-            key: 'attention_base_ads_type'
-            width: 100
-          },
-          ColumnStyle {
-            key: 'attention_base_ad_length_grouped'
-            width: 88
-          },
-          ColumnStyle {
-            key: 'custom_campaign_datapoints'
-            width: 100
-          },
-          ColumnStyle {
-            key: 'custom_attention_seconds_average'
-            width: 108
-          },
-          ColumnStyle {
-            key: 'custom_attention_vs_campaign'
-            width: 94
-          },
-          ColumnStyle {
-            key: 'custom_attention_vs_network'
-            width: 94
-          }
-        ]
       }
     }
   }
@@ -522,7 +439,7 @@ Where the campaign earned attention: city, province, property type and screen lo
   block v_gallery: VizBlock {
     label: 'Creative gallery'
     description: @md
-      One card per creative with its thumbnail, format and attention performance for the selected campaign or ads. Sorted by datapoints.
+      One card per creative with its thumbnail, format and attention performance for the selected campaign or ads. Sorted by average attention.
     ;;
     viz: MarkdownViz {
       dataset: attention
@@ -566,11 +483,11 @@ Where the campaign earned attention: city, province, property type and screen lo
       ]
       values: [
         VizFieldFull {
-          ref: r(attention.campaign_datapoints)
-          label: 'Datapoints'
+          ref: r(attention.active_attention_rate)
+          label: 'Active Att'
           format {
             type: 'number'
-            pattern: '#,###'
+            pattern: 'inherited'
           }
         },
         VizFieldFull {
@@ -691,12 +608,12 @@ Where the campaign earned attention: city, province, property type and screen lo
               <p class="creative-meta">{{ `Media`.raw }} &middot; {{ `Fmt`.raw }} &middot; {{ `Len`.formatted }} s</p>
               <div class="creative-stats">
                 <div class="creative-stat">
-                  <span class="creative-stat-label">Datapoints</span>
-                  <span class="creative-stat-value">{{ values.`Datapoints`.formatted }}</span>
-                </div>
-                <div class="creative-stat">
                   <span class="creative-stat-label">Average Attention</span>
                   <span class="creative-stat-value">{{ values.`Avg Att`.formatted }} s</span>
+                </div>
+                <div class="creative-stat">
+                  <span class="creative-stat-label">Active Attention</span>
+                  <span class="creative-stat-value">{{ values.`Active Att`.formatted }}</span>
                 </div>
                 <div class="creative-stat">
                   <span class="creative-stat-label">vs Campaign</span>
@@ -722,7 +639,7 @@ Where the campaign earned attention: city, province, property type and screen lo
         pagination_size: 12
         sorts: [
           KeyBasedSortSetting {
-            key: 'attention.campaign_datapoints'
+            key: 'attention.attention_seconds_average'
             direction: 'desc'
           }
         ]
@@ -765,14 +682,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           }
         },
         VizFieldFull {
-          ref: r(attention.campaign_datapoints)
-          label: 'Datapoints'
-          format {
-            type: 'number'
-            pattern: '#,###'
-          }
-        },
-        VizFieldFull {
           ref: r(attention.attention_seconds_average)
           label: 'Average Attention (s)'
           format {
@@ -807,6 +716,90 @@ Where the campaign earned attention: city, province, property type and screen lo
   // ---------------------------------------------------------------------------
   // Audience tab
   // ---------------------------------------------------------------------------
+  block v_age_pie: VizBlock {
+    label: 'Age distribution'
+    viz: PieChart {
+      dataset: attention
+      calculation audience_share {
+        label: 'Share of audience'
+        formula: @aql
+          safe_divide(campaign_datapoints, campaign_datapoints | of_all(attention_base, keep_filters: true))
+        ;;
+        calc_type: 'measure'
+        data_type: 'number'
+      }
+      legend: VizFieldFull {
+        ref: r(attention_base.age_group)
+        label: 'Age Group'
+        format {
+          type: 'text'
+        }
+      }
+      series {
+        field: VizFieldFull {
+          ref: 'audience_share'
+          label: 'Share of audience'
+          format {
+            type: 'number'
+            pattern: '#,###0.0%'
+          }
+        }
+      }
+      settings {
+        legend_label: 'right'
+        show_data_label: false
+        show_percentage: true
+        row_limit: 100
+      }
+    }
+  }
+
+  block v_gender_pie: VizBlock {
+    label: 'Gender distribution'
+    description: @md
+      Confident gender detections only.
+    ;;
+    viz: PieChart {
+      dataset: attention
+      calculation audience_share {
+        label: 'Share of audience'
+        formula: @aql
+          safe_divide(campaign_datapoints, campaign_datapoints | of_all(attention_base, keep_filters: true))
+        ;;
+        calc_type: 'measure'
+        data_type: 'number'
+      }
+      filter {
+        field: r(attention_base.gender_pie)
+        operator: 'is_not'
+        value: 'Not Confident'
+      }
+      legend: VizFieldFull {
+        ref: r(attention_base.gender_pie)
+        label: 'Gender'
+        format {
+          type: 'text'
+        }
+      }
+      series {
+        field: VizFieldFull {
+          ref: 'audience_share'
+          label: 'Share of audience'
+          format {
+            type: 'number'
+            pattern: '#,###0.0%'
+          }
+        }
+      }
+      settings {
+        legend_label: 'right'
+        show_data_label: false
+        show_percentage: true
+        row_limit: 100
+      }
+    }
+  }
+
   block v_age: VizBlock {
     label: 'Attention by age group vs network'
     viz: CombinationChart {
@@ -919,14 +912,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           }
         },
         VizFieldFull {
-          ref: r(attention.campaign_datapoints)
-          label: 'Datapoints'
-          format {
-            type: 'number'
-            pattern: '#,###'
-          }
-        },
-        VizFieldFull {
           ref: r(attention.attention_seconds_average)
           label: 'Average Attention (s)'
           format {
@@ -1029,14 +1014,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           }
         },
         VizFieldFull {
-          ref: r(attention.campaign_datapoints)
-          label: 'Datapoints'
-          format {
-            type: 'number'
-            pattern: '#,###'
-          }
-        },
-        VizFieldFull {
           ref: r(attention.attention_seconds_average)
           label: 'Average Attention (s)'
           format {
@@ -1078,14 +1055,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           label: 'Province'
           format {
             type: 'text'
-          }
-        },
-        VizFieldFull {
-          ref: r(attention.campaign_datapoints)
-          label: 'Datapoints'
-          format {
-            type: 'number'
-            pattern: '#,###'
           }
         },
         VizFieldFull {
@@ -1140,14 +1109,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           }
         },
         VizFieldFull {
-          ref: r(attention.campaign_datapoints)
-          label: 'Datapoints'
-          format {
-            type: 'number'
-            pattern: '#,###'
-          }
-        },
-        VizFieldFull {
           ref: r(attention.attention_seconds_average)
           label: 'Average Attention (s)'
           format {
@@ -1189,14 +1150,6 @@ Where the campaign earned attention: city, province, property type and screen lo
           label: 'Screen Location'
           format {
             type: 'text'
-          }
-        },
-        VizFieldFull {
-          ref: r(attention.campaign_datapoints)
-          label: 'Datapoints'
-          format {
-            type: 'number'
-            pattern: '#,###'
           }
         },
         VizFieldFull {
@@ -1248,15 +1201,16 @@ Where the campaign earned attention: city, province, property type and screen lo
       to: [
         'k_campaign_avg',
         'k_vs_network',
-        'k_datapoints',
+        'k_active_attention',
         'k_screens',
         'v_window',
         'v_trend',
-        'v_exposure',
         'v_format',
         'v_ad_chart',
         'v_ads',
         'v_gallery',
+        'v_age_pie',
+        'v_gender_pie',
         'v_age',
         'v_gender',
         'v_gender_age',
@@ -1277,62 +1231,22 @@ Where the campaign earned attention: city, province, property type and screen lo
     tab overview: CanvasLayout {
       label: 'Overview'
       width: 1300
-      height: 1900
+      height: 2100
       grid_size: 20
       auto_expand_vertically: true
       default_zoom: 'fit_to_width'
-      block b_title {
-        position: pos(20, 20, 1260, 120)
-        layer: 1
-      }
-      block f_report {
-        position: pos(20, 160, 620, 100)
-        layer: 1
-      }
-      block k_campaign_avg {
-        position: pos(20, 280, 300, 140)
-        layer: 1
-      }
-      block k_vs_network {
-        position: pos(340, 280, 300, 140)
-        layer: 1
-      }
-      block k_datapoints {
-        position: pos(660, 280, 300, 140)
-        layer: 1
-      }
-      block k_screens {
-        position: pos(980, 280, 300, 140)
-        layer: 1
-      }
-      block v_window {
-        position: pos(20, 440, 1260, 140)
-        layer: 1
-      }
-      block ai_overview {
-        position: pos(20, 600, 1260, 320)
-        layer: 1
-      }
-      block h_trend {
-        position: pos(20, 940, 1260, 80)
-        layer: 1
-      }
-      block v_trend {
-        position: pos(20, 1040, 1260, 420)
-        layer: 1
-      }
-      block h_mix {
-        position: pos(20, 1480, 1260, 80)
-        layer: 1
-      }
-      block v_exposure {
-        position: pos(20, 1580, 620, 300)
-        layer: 1
-      }
-      block v_format {
-        position: pos(660, 1580, 620, 300)
-        layer: 1
-      }
+      block b_title { position: pos(20, 20, 1260, 160) layer: 1 }
+      block f_report { position: pos(20, 200, 620, 120) layer: 1 }
+      block k_campaign_avg { position: pos(20, 340, 300, 140) layer: 1 }
+      block k_vs_network { position: pos(340, 340, 300, 140) layer: 1 }
+      block k_active_attention { position: pos(660, 340, 300, 140) layer: 1 }
+      block k_screens { position: pos(980, 340, 300, 140) layer: 1 }
+      block v_window { position: pos(20, 500, 1260, 200) layer: 1 }
+      block ai_overview { position: pos(20, 720, 1260, 340) layer: 1 }
+      block h_trend { position: pos(20, 1080, 1260, 120) layer: 1 }
+      block v_trend { position: pos(20, 1220, 1260, 420) layer: 1 }
+      block h_mix { position: pos(20, 1660, 1260, 120) layer: 1 }
+      block v_format { position: pos(20, 1800, 1260, 280) layer: 1 }
       mobile {
         mode: 'auto'
       }
@@ -1341,34 +1255,16 @@ Where the campaign earned attention: city, province, property type and screen lo
     tab creatives: CanvasLayout {
       label: 'Creatives'
       width: 1300
-      height: 2400
+      height: 2480
       grid_size: 20
       auto_expand_vertically: true
       default_zoom: 'fit_to_width'
-      block f_report {
-        position: pos(20, 20, 620, 100)
-        layer: 1
-      }
-      block h_creatives {
-        position: pos(20, 140, 1260, 80)
-        layer: 1
-      }
-      block ai_creatives {
-        position: pos(20, 240, 1260, 320)
-        layer: 1
-      }
-      block v_ad_chart {
-        position: pos(20, 580, 1260, 420)
-        layer: 1
-      }
-      block v_gallery {
-        position: pos(20, 1020, 1260, 780)
-        layer: 1
-      }
-      block v_ads {
-        position: pos(20, 1820, 1260, 560)
-        layer: 1
-      }
+      block f_report { position: pos(20, 20, 620, 120) layer: 1 }
+      block h_creatives { position: pos(20, 160, 1260, 120) layer: 1 }
+      block ai_creatives { position: pos(20, 300, 1260, 340) layer: 1 }
+      block v_ad_chart { position: pos(20, 660, 1260, 420) layer: 1 }
+      block v_gallery { position: pos(20, 1100, 1260, 780) layer: 1 }
+      block v_ads { position: pos(20, 1900, 1260, 560) layer: 1 }
       mobile {
         mode: 'auto'
       }
@@ -1377,34 +1273,18 @@ Where the campaign earned attention: city, province, property type and screen lo
     tab audience: CanvasLayout {
       label: 'Audience'
       width: 1300
-      height: 1500
+      height: 1960
       grid_size: 20
       auto_expand_vertically: true
       default_zoom: 'fit_to_width'
-      block f_report {
-        position: pos(20, 20, 620, 100)
-        layer: 1
-      }
-      block h_audience {
-        position: pos(20, 140, 1260, 80)
-        layer: 1
-      }
-      block ai_audience {
-        position: pos(20, 240, 1260, 320)
-        layer: 1
-      }
-      block v_age {
-        position: pos(20, 580, 620, 400)
-        layer: 1
-      }
-      block v_gender {
-        position: pos(660, 580, 620, 400)
-        layer: 1
-      }
-      block v_gender_age {
-        position: pos(20, 1000, 1260, 480)
-        layer: 1
-      }
+      block f_report { position: pos(20, 20, 620, 120) layer: 1 }
+      block h_audience { position: pos(20, 160, 1260, 120) layer: 1 }
+      block ai_audience { position: pos(20, 300, 1260, 340) layer: 1 }
+      block v_age_pie { position: pos(20, 660, 620, 360) layer: 1 }
+      block v_gender_pie { position: pos(660, 660, 620, 360) layer: 1 }
+      block v_age { position: pos(20, 1040, 620, 400) layer: 1 }
+      block v_gender { position: pos(660, 1040, 620, 400) layer: 1 }
+      block v_gender_age { position: pos(20, 1460, 1260, 480) layer: 1 }
       mobile {
         mode: 'auto'
       }
@@ -1413,42 +1293,18 @@ Where the campaign earned attention: city, province, property type and screen lo
     tab markets: CanvasLayout {
       label: 'Markets & Placement'
       width: 1300
-      height: 1760
+      height: 1840
       grid_size: 20
       auto_expand_vertically: true
       default_zoom: 'fit_to_width'
-      block f_report {
-        position: pos(20, 20, 620, 100)
-        layer: 1
-      }
-      block h_markets {
-        position: pos(20, 140, 1260, 80)
-        layer: 1
-      }
-      block ai_markets {
-        position: pos(20, 240, 1260, 320)
-        layer: 1
-      }
-      block v_city_chart {
-        position: pos(20, 580, 1260, 400)
-        layer: 1
-      }
-      block v_city {
-        position: pos(20, 1000, 620, 400)
-        layer: 1
-      }
-      block v_province {
-        position: pos(660, 1000, 620, 400)
-        layer: 1
-      }
-      block v_property {
-        position: pos(20, 1420, 620, 320)
-        layer: 1
-      }
-      block v_screen_location {
-        position: pos(660, 1420, 620, 320)
-        layer: 1
-      }
+      block f_report { position: pos(20, 20, 620, 120) layer: 1 }
+      block h_markets { position: pos(20, 160, 1260, 120) layer: 1 }
+      block ai_markets { position: pos(20, 300, 1260, 340) layer: 1 }
+      block v_city_chart { position: pos(20, 660, 1260, 400) layer: 1 }
+      block v_city { position: pos(20, 1080, 620, 400) layer: 1 }
+      block v_province { position: pos(660, 1080, 620, 400) layer: 1 }
+      block v_property { position: pos(20, 1500, 620, 320) layer: 1 }
+      block v_screen_location { position: pos(660, 1500, 620, 320) layer: 1 }
       mobile {
         mode: 'auto'
       }
