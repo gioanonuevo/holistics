@@ -1,0 +1,117 @@
+Model data_pipeline_agg_attention_heatmap_daily {
+  type: 'table'
+  label: 'Agg Attention Heatmap Daily'
+  description: ''
+  data_source_name: 'vc_data_warehouse'
+  dimension event_date {
+    label: 'Event Date'
+    type: 'date'
+    hidden: false
+    definition: @sql {{ #SOURCE.event_date }};;
+  }
+  dimension campaign_id {
+    label: 'Campaign Id'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.campaign_id }};;
+  }
+  dimension ad_id {
+    label: 'Ad Id'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.ad_id }};;
+  }
+  dimension property_id {
+    label: 'Property Id'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.property_id }};;
+  }
+  dimension display_id {
+    label: 'Display Id'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.display_id }};;
+  }
+  dimension duration {
+    label: 'Duration'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.duration }};;
+  }
+  dimension start {
+    label: 'Start'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.start }};;
+  }
+  dimension end {
+    label: 'End'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.end }};;
+  }
+  dimension key_moment_frame {
+    label: 'Key Moment Frame'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.key_moment_frame }};;
+  }
+  dimension full_exposure {
+    label: 'Full Exposure'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.full_exposure }};;
+  }
+  dimension gender {
+    label: 'Gender'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.gender }};;
+  }
+  dimension age_group {
+    label: 'Age Group'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.age_group }};;
+  }
+  dimension attentive_frames {
+    label: 'Attentive Frames'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_frames }};;
+  }
+  dimension attentive_startend_frames {
+    label: 'Attentive Startend Frames'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_startend_frames }};;
+  }
+  dimension attentive_first_frames {
+    label: 'Attentive First Frames'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_first_frames }};;
+  }
+  dimension attentive_last_frames {
+    label: 'Attentive Last Frames'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_last_frames }};;
+  }
+  dimension attentive_last_3_seconds {
+    label: 'Attentive Last 3 Seconds'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_last_3_seconds }};;
+  }
+  dimension attentive_key_moment {
+    label: 'Attentive Key Moment'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_key_moment }};;
+  }
+
+  owner: 'ganonuevo@verticalcity.com'
+  table_name: '`data_pipeline`.`agg_attention_heatmap_daily`'
+}

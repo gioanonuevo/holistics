@@ -1,0 +1,191 @@
+Model attention_frames_base {
+  type: 'query'
+  label: 'Attention Frames Base'
+  description: 'Attentive frames per half-second frame of an ad, from data_pipeline.agg_attention_heatmap_daily (partitioned by event_date). The ad_filter param selects one or more ad ids: it keeps only the rows of those ads and clips the scan to their flight window.'
+  data_source_name: 'vc_data_warehouse'
+
+  // Same partition logic as attention_base (2026-12-14). The param is the only input: one or more
+  // ad ids. Their min/max flight window in stg_campaigns is expanded to one row per date and
+  // inner-joined on event_date directly on the partitioned table, which is what lets BigQuery
+  // prune partitions. The rows are also filtered to the selected ad ids. With an empty control
+  // both placeholders render 1 = 1: every ad, every flight date.
+  // A dashboard control must be sourced from this PARAM (a dimension-sourced control does not
+  // reach the model SQL).
+  param ad_filter {
+    label: 'Ad IDs'
+    type: 'text'
+  }
+
+  dimension event_date {
+    label: 'Event Date'
+    type: 'date'
+    hidden: false
+    definition: @sql {{ #SOURCE.event_date }};;
+  }
+  dimension campaign_id {
+    label: 'Campaign Id'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.campaign_id }};;
+  }
+  dimension ad_id {
+    label: 'Ad Id'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.ad_id }};;
+  }
+  dimension property_id {
+    label: 'Property Id'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.property_id }};;
+  }
+  dimension display_id {
+    label: 'Display Id'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.display_id }};;
+  }
+  dimension duration {
+    label: 'Ad Duration (secs)'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.duration }};;
+  }
+  dimension frame_start {
+    label: 'Frame Start (secs)'
+    type: 'number'
+    hidden: false
+    description: 'Second of the ad at which the half-second frame starts (0, 0.5, 1, ...). Column `start` of the table.'
+    definition: @sql {{ #SOURCE.frame_start }};;
+  }
+  dimension frame_end {
+    label: 'Frame End (secs)'
+    type: 'number'
+    hidden: false
+    description: 'Second of the ad at which the frame ends. Column `end` of the table.'
+    definition: @sql {{ #SOURCE.frame_end }};;
+  }
+  dimension key_moment_frame {
+    label: 'Key Moment Frame'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.key_moment_frame }};;
+  }
+  dimension full_exposure {
+    label: 'Full Exposure'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.full_exposure }};;
+  }
+  dimension gender {
+    label: 'Gender'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.gender }};;
+  }
+  dimension age_group {
+    label: 'Age Group'
+    type: 'text'
+    hidden: false
+    definition: @sql {{ #SOURCE.age_group }};;
+  }
+  dimension attentive_frames {
+    label: 'Attentive Frames'
+    type: 'number'
+    hidden: false
+    description: 'Count of attentive frames in the row (the count the frame chart is built on).'
+    definition: @sql {{ #SOURCE.attentive_frames }};;
+  }
+  dimension attentive_startend_frames {
+    label: 'Attentive Startend Frames'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_startend_frames }};;
+  }
+  dimension attentive_first_frames {
+    label: 'Attentive First Frames'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_first_frames }};;
+  }
+  dimension attentive_last_frames {
+    label: 'Attentive Last Frames'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_last_frames }};;
+  }
+  dimension attentive_last_3_seconds {
+    label: 'Attentive Last 3 Seconds'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_last_3_seconds }};;
+  }
+  dimension attentive_key_moment {
+    label: 'Attentive Key Moment'
+    type: 'number'
+    hidden: false
+    definition: @sql {{ #SOURCE.attentive_key_moment }};;
+  }
+  dimension selected_flight_start_date {
+    label: 'Selected Flight Start Date'
+    type: 'date'
+    hidden: true
+    definition: @sql {{ #SOURCE.selected_flight_start_date }};;
+  }
+  dimension selected_flight_end_date {
+    label: 'Selected Flight End Date'
+    type: 'date'
+    hidden: true
+    definition: @sql {{ #SOURCE.selected_flight_end_date }};;
+  }
+
+  owner: 'ganonuevo@verticalcity.com'
+  query: @sql
+    SELECT
+      heatmap.event_date,
+      heatmap.campaign_id,
+      heatmap.ad_id,
+      heatmap.property_id,
+      heatmap.display_id,
+      heatmap.duration,
+      heatmap.start AS frame_start,
+      heatmap.`end` AS frame_end,
+      heatmap.key_moment_frame,
+      heatmap.full_exposure,
+      heatmap.gender,
+      heatmap.age_group,
+      heatmap.attentive_frames,
+      heatmap.attentive_startend_frames,
+      heatmap.attentive_first_frames,
+      heatmap.attentive_last_frames,
+      heatmap.attentive_last_3_seconds,
+      heatmap.attentive_key_moment,
+      flight_dates.minimum_flight_date AS selected_flight_start_date,
+      flight_dates.maximum_flight_date AS selected_flight_end_date
+    FROM (SELECT * FROM {{ #data_pipeline_agg_attention_heatmap_daily }}) AS heatmap
+    -- Flight date clipping applied directly on the partitioned scan. The ad_filter param matches
+    -- stg_campaigns rows by ad id; their min/max flight window is expanded to one row per date.
+    -- Keep this join as it is: it is what lets BigQuery prune partitions on event_date.
+    INNER JOIN (
+      SELECT
+        dates,
+        minimum_flight_date,
+        maximum_flight_date
+      FROM (
+        SELECT
+          MIN(DATE(start_at)) AS minimum_flight_date,
+          MAX(DATE(end_at)) AS maximum_flight_date
+        FROM `data_pipeline.stg_campaigns`
+        WHERE ad_id IS NOT NULL
+          AND {% filter(ad_filter) %} ad_id {% end %}
+      ) AS flight_date_bounds,
+        UNNEST(GENERATE_DATE_ARRAY(minimum_flight_date, maximum_flight_date)) AS dates
+    ) AS flight_dates
+    ON heatmap.event_date = flight_dates.dates
+    WHERE heatmap.ad_id IS NOT NULL
+      AND {% filter(ad_filter) %} heatmap.ad_id {% end %};;
+  models: [
+    data_pipeline_agg_attention_heatmap_daily
+  ]
+}

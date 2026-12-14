@@ -1,0 +1,200 @@
+Dashboard attention_by_frame {
+  title: 'Attention by Frame'
+  description: @md
+    Shows which moments of an ad hold attention. Pick one or more ad ids and the chart shows, for every half second of the ad, how much attention that moment got compared with the strongest moment (which is always 100).
+  ;;
+  owner: 'ganonuevo@verticalcity.com'
+  theme: vi_client_light_theme
+
+  settings {
+    timezone: 'Etc/UTC'
+    cache_duration: 1440
+    autorun_on_open: true
+    autorun_on_changes: true
+  }
+
+  block b_title: TextBlock {
+    content: @md
+      # Attention by Frame
+      Attention across the length of an ad, half second by half second. The strongest frame of the selection is 100 and every other frame is shown relative to it.
+    ;;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Control. One multi-value control sourced from the attention_frames_base.ad_filter PARAM
+  // (a param-sourced control is the only way a value reaches the model SQL). Inside the model
+  // the param keeps only the selected ads and clips the partitioned table to their flight window.
+  // ---------------------------------------------------------------------------
+  block f_ad: FilterBlock {
+    label: 'Ad IDs'
+    type: 'field'
+    source: FieldFilterSource {
+      dataset: attention_frames
+      field: r(attention_frames_base.ad_filter)
+    }
+    default {
+      operator: 'is'
+      value: [
+        '101618'
+      ]
+    }
+    settings {
+      input_type: 'multiple'
+    }
+  }
+
+  block b_note: TextBlock {
+    content: @md
+      **How to read it.** Each bar is one half-second frame of the ad. The line is the average of all frames: purple bars are at or above it, grey bars are below it. With several ad ids selected the first chart adds their frames together; the second chart shows each ad on its own scale.
+    ;;
+  }
+
+  block v_frames: VizBlock {
+    label: 'Attention index by frame'
+    viz: CombinationChart {
+      dataset: attention_frames
+      x_axis: VizFieldFull {
+        ref: r(attention_frames_base.frame_start)
+        label: 'Frame (secs)'
+        format {
+          type: 'number'
+          pattern: '#,###0.0'
+        }
+      }
+      y_axis {
+        label: 'Attention Index (peak = 100)'
+        series {
+          mark_type: 'column'
+          field: VizFieldFull {
+            ref: r(attention_frames.attention_index_above_average)
+            label: 'Above average'
+            format {
+              type: 'number'
+              pattern: '#,###0.0'
+            }
+          }
+          settings {
+            color: '#9B25E8'
+          }
+        }
+        series {
+          mark_type: 'column'
+          field: VizFieldFull {
+            ref: r(attention_frames.attention_index_below_average)
+            label: 'Below average'
+            format {
+              type: 'number'
+              pattern: '#,###0.0'
+            }
+          }
+          settings {
+            color: '#80858C'
+          }
+        }
+        series {
+          mark_type: 'line'
+          field: VizFieldFull {
+            ref: r(attention_frames.attention_index_average)
+            label: 'Average'
+            format {
+              type: 'number'
+              pattern: '#,###0.0'
+            }
+          }
+          settings {
+            color: '#1F2937'
+          }
+        }
+        settings {
+          axis_max: 100
+          stack_series_by: 'value'
+        }
+      }
+      settings {
+        legend_label: 'top'
+        show_data_points: false
+        row_limit: 1000
+        sort: LineFamilySort {
+          type: 'xaxis'
+          direction: 'asc'
+        }
+      }
+    }
+  }
+
+  block v_by_ad: VizBlock {
+    label: 'Attention index by frame, per ad'
+    viz: LineChart {
+      dataset: attention_frames
+      x_axis: VizFieldFull {
+        ref: r(attention_frames_base.frame_start)
+        label: 'Frame (secs)'
+        format {
+          type: 'number'
+          pattern: '#,###0.0'
+        }
+      }
+      legend: VizFieldFull {
+        ref: r(attention_frames_base.ad_id)
+        label: 'Ad ID'
+        format {
+          type: 'text'
+        }
+      }
+      y_axis {
+        label: 'Attention Index (each ad: peak = 100)'
+        series {
+          field: VizFieldFull {
+            ref: r(attention_frames.attention_index)
+            label: 'Attention Index'
+            format {
+              type: 'number'
+              pattern: '#,###0.0'
+            }
+          }
+        }
+        settings {
+          axis_max: 100
+        }
+      }
+      settings {
+        legend_label: 'top'
+        show_data_points: false
+        row_limit: 5000
+        sort: LineFamilySort {
+          type: 'xaxis'
+          direction: 'asc'
+        }
+      }
+    }
+  }
+
+  explicit_interactions: [
+    FilterInteraction {
+      from: 'f_ad'
+      to: [
+        'v_frames',
+        'v_by_ad'
+      ]
+      field: r(attention_frames_base.ad_filter)
+    }
+  ]
+
+  view: TabLayout {
+    tab main: CanvasLayout {
+      label: 'Attention by Frame'
+      width: 1300
+      height: 1240
+      grid_size: 20
+      auto_expand_vertically: true
+      block b_title { position: pos(20, 20, 1260, 120) layer: 1 }
+      block f_ad { position: pos(20, 160, 620, 120) layer: 1 }
+      block b_note { position: pos(660, 160, 620, 120) layer: 1 }
+      block v_frames { position: pos(20, 300, 1260, 460) layer: 1 }
+      block v_by_ad { position: pos(20, 780, 1260, 440) layer: 1 }
+      mobile {
+        mode: 'auto'
+      }
+    }
+  }
+}

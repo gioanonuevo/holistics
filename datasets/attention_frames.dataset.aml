@@ -1,0 +1,81 @@
+Dataset attention_frames {
+  label: 'Attention Frames'
+  description: 'Attention by frame of an ad (half-second frames), on the attention_frames_base query model over data_pipeline.agg_attention_heatmap_daily. One control, bound to the attention_frames_base.ad_filter param, takes one or more ad ids; inside the model the param keeps only those ads and clips the partitioned table to their flight window. The Attention Index is the attentive frame count of each frame scaled so the highest frame of the selection is 100 (Google Trends style).'
+  data_source_name: 'vc_data_warehouse'
+  owner: 'ganonuevo@verticalcity.com'
+
+  models: [
+    attention_frames_base
+  ]
+
+  relationships: [
+  ]
+
+  metric attentive_frames_total {
+    label: 'Attentive Frames'
+    type: 'number'
+    description: 'Count of attentive frames (sum of attentive_frames).'
+    definition: @aql sum(attention_frames_base.attentive_frames);;
+    format: '#,###'
+  }
+
+  metric peak_attentive_frames {
+    label: 'Peak Attentive Frames'
+    type: 'number'
+    description: 'Attentive frame count of the highest frame of the selection: the value that becomes 100 on the Attention Index. Ignores the frame grouping of the table, keeps every other grouping and filter.'
+    definition: @aql
+      attention_frames_base
+      | group(attention_frames_base.frame_start)
+      | select(frames: attentive_frames_total)
+      | max(frames)
+      | of_all(attention_frames_base.frame_start, keep_filters: true)
+    ;;
+    format: '#,###'
+  }
+
+  metric attention_index {
+    label: 'Attention Index'
+    type: 'number'
+    description: 'Attentive frames of the frame as a share of the highest frame of the selection, 0 to 100 (the highest frame is 100).'
+    definition: @aql safe_divide(attentive_frames_total * 100.0, peak_attentive_frames);;
+    format: '#,###0.0'
+  }
+
+  metric attention_index_average {
+    label: 'Average Attention Index'
+    type: 'number'
+    description: 'Average of the Attention Index over all frames of the selection: the horizontal line of the frame chart. Same value on every frame.'
+    definition: @aql
+      attention_frames_base
+      | group(attention_frames_base.frame_start)
+      | select(idx: attention_index)
+      | avg(idx)
+      | of_all(attention_frames_base.frame_start, keep_filters: true)
+    ;;
+    format: '#,###0.0'
+  }
+
+  metric attention_index_above_average {
+    label: 'Above average'
+    type: 'number'
+    description: 'Attention Index of the frame when it is at or above the average of the selection, otherwise empty. Used to colour the frame chart.'
+    definition: @aql
+      case(
+        when: attention_index >= attention_index_average, then: attention_index
+      )
+    ;;
+    format: '#,###0.0'
+  }
+
+  metric attention_index_below_average {
+    label: 'Below average'
+    type: 'number'
+    description: 'Attention Index of the frame when it is below the average of the selection, otherwise empty. Used to colour the frame chart.'
+    definition: @aql
+      case(
+        when: attention_index < attention_index_average, then: attention_index
+      )
+    ;;
+    format: '#,###0.0'
+  }
+}
