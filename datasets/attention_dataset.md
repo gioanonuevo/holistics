@@ -229,6 +229,11 @@ About 60% of that campaign's observations are `Not Confident`, so the two splits
 attention averages and the by-gender network benchmarks, which are defined on it. Averages grouped by
 `gender_pie` are not comparable with those benchmarks.
 
+**Flight names.** One campaign name can cover many flights (34 for SharkNinja Holiday Home). To tell them apart, add
+`elev8_ads_flights.flight_name` to a query on `data_pipeline_raw_campaigns`; the two are joined on
+`flight_number` = `raw_campaigns.id`. It covers all 2026 flights; older campaigns may have no flight name. Like the campaign
+list, it is unrelated to `attention_base`.
+
 **Finding a campaign by name.** The report filter takes ids only. Campaign names are in this dataset on
 [data_pipeline_raw_campaigns](/models/data_pipeline_raw_campaigns.model.aml), whose `campaign_id` is the flight id
 the report filter expects. `campaign_name` is free text typed by the team, usually agency, client, markets and

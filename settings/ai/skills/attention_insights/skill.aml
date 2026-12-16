@@ -32,6 +32,7 @@ Skill attention_insights {
       dimensions {
         campaign_id: data_pipeline_raw_campaigns.campaign_id,
         campaign_name: data_pipeline_raw_campaigns.campaign_name,
+        flight_name: elev8_ads_flights.flight_name,
         campaign_type: data_pipeline_raw_campaigns.campaign_type,
         status: data_pipeline_raw_campaigns.status,
         start_at: data_pipeline_raw_campaigns.start_at,
@@ -43,7 +44,8 @@ Skill attention_insights {
 
     campaign_name is free text typed by the team (usually agency, client, markets and dates in one string),
     so spellings vary and one client has many campaigns, old ones included. Show the matches and get the
-    user to confirm the ids before analysing; do not pick one silently. Then pass the confirmed ids to the
+    user to confirm the ids before analysing; do not pick one silently. One campaign_name can cover many flights, each with its
+    own id: use flight_name and the dates to tell them apart (flight_name can be empty for campaigns before 2026). Then pass the confirmed ids to the
     param as quoted text. campaign_id is numeric here and can display as 10617.0; the param value is '10617'. data_pipeline_raw_campaigns is not related to attention_base, so never put its
     fields in the same query as attention metrics. It covers Direct campaigns only; Programmatic selections
     have no row there, so ask for the ad ids.

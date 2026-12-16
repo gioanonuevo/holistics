@@ -1,0 +1,24 @@
+Model elev8_ads_flights {
+  type: 'table'
+  label: 'Flights'
+  description: 'One row per flight from data_pipeline.elev8_ads_flights, used for the flight name (many flights can share one campaign name, e.g. 34 under the SharkNinja Holiday Home campaign). Join on flight_number, which equals raw_campaigns.id and the attention campaign id (e.g. 10774). Never join on this table\'s campaign_id or flight_id: those are different id spaces. Covers recent flights only (all of 2026 and some of 2025), so older campaigns may have no flight name.'
+  data_source_name: 'vc_data_warehouse'
+
+  dimension flight_number {
+    label: 'Flight Number'
+    type: 'number'
+    primary_key: true
+    description: 'Equals raw_campaigns.id = the attention campaign id.'
+    definition: @sql {{ #SOURCE.flight_number }};;
+  }
+
+  dimension flight_name {
+    label: 'Flight Name'
+    type: 'text'
+    description: 'Name of the individual flight, free text entered by the team.'
+    definition: @sql {{ #SOURCE.name }};;
+  }
+
+  owner: 'ganonuevo@verticalcity.com'
+  table_name: '`data_pipeline`.`elev8_ads_flights`'
+}

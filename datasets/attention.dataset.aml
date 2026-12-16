@@ -14,7 +14,9 @@ Dataset attention {
     screens,
     // name lookup only: campaign_name -> campaign_id (= flight id for the report_filter param).
     // Deliberately NO relationship to attention_base (single path, nothing may fan out).
-    data_pipeline_raw_campaigns
+    data_pipeline_raw_campaigns,
+    // flight name lookup for data_pipeline_raw_campaigns only, also unrelated to attention_base
+    elev8_ads_flights
   ]
 
   relationships: [
@@ -24,7 +26,9 @@ Dataset attention {
     // client-dashboard creative grouping (deck pipeline toggle)
     relationship(attention_base.ad_id > creative_groups_lu.creative_id, true),
     // ad name, type, run dates and progress (Looker ads view) for the Core Dashboard creative table
-    relationship(attention_base.ad_id > ad_facts.ad_id, true)
+    relationship(attention_base.ad_id > ad_facts.ad_id, true),
+    // flight name: flight_number = raw_campaigns.id (one to one)
+    relationship(data_pipeline_raw_campaigns.campaign_id > elev8_ads_flights.flight_number, true)
   ]
 
   // ---------------------------------------------------------------------------
